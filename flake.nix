@@ -203,7 +203,12 @@
       pythonEnv = pkgs.python3.withPackages (ps: [ ps.click ]);
 
       # Ships forge, the cog installer `just install-plugins` drives.
-      steelPkg = inputs.steel.packages.${system}.steel;
+      steelPkg = inputs.steel.packages.${system}.steel.overrideAttrs (old: {
+        env = old.env // {
+          CARGO_PROFILE_RELEASE_LTO = "thin";
+          CARGO_PROFILE_RELEASE_DEBUG = "false";
+        };
+      });
 
       # The hook's pyright must resolve third-party imports, so wrap it with
       # pythonEnv on PATH. pass_filenames = false types the whole

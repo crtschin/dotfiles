@@ -24,10 +24,10 @@
     "blog": {
       "flake": false,
       "locked": {
-        "lastModified": 1789574311,
-        "narHash": "sha256-Gok/21ODsTEAR9xFxX3M2g5nVwsEx7xTmI6PjXmyE1A=",
+        "lastModified": 1792944571,
+        "narHash": "sha256-jWelEzx6gi+NR8T3MEY8RwOLGSvsOxnzNk9VYSe19B4=",
         "ref": "refs/heads/master",
-        "rev": "67e7c62f87bbcddd919aeea9bc68fadfe6639223",
+        "rev": "8a23ce7ae54c5df5bd7aa212c0a438d31a62c9a8",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/crtschin/blog"
@@ -1112,11 +1112,11 @@
         "steel": "steel"
       },
       "locked": {
-        "lastModified": 1790619330,
-        "narHash": "sha256-+gmuqBQqSiY83f1kuzcvr/ngJy2iDVF3VyUsiOXkQnY=",
+        "lastModified": 1790931706,
+        "narHash": "sha256-jM76PAXc4fWQvW2ry1BYKsCcJVcWAfB1afW0t/NJgQ0=",
         "ref": "refs/heads/master",
-        "rev": "14fae98b64db6b05ee7dca7931610e0a56823683",
-        "revCount": 57,
+        "rev": "416afbba0ce929146d33c885452eeba8c3b756e8",
+        "revCount": 59,
         "type": "git",
         "url": "ssh://git@github.com/crtschin/privatefiles"
       },
@@ -1205,11 +1205,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1790616828,
-        "narHash": "sha256-b5gowP82TAf0JVoJM+zC7vgasVWlcX0YkYVoWqIo3aw=",
+        "lastModified": 1792942666,
+        "narHash": "sha256-yTJcNVhmUdyC02e0y4mhBUtDHzshhJaekmF9mw5zAWI=",
         "owner": "mattwparas",
         "repo": "steel",
-        "rev": "b52801a999868502277e8897e34d537115898fd4",
+        "rev": "498eacfc41b21d52ea81b3fd4c7722acffe423c8",
         "type": "github"
       },
       "original": {
