@@ -1086,11 +1086,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1790055231,
-        "narHash": "sha256-QpXotokGh5eeMG1Njiuh27oP0rK6t5+cMp7ymXSs7mc=",
+        "lastModified": 1793136825,
+        "narHash": "sha256-2pkE69JpFRInaARSczZytcfPw83IL82E2KdhbWGwdMs=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "b6c98e9e6633ee64753b594ff4a5febf0367fc00",
+        "rev": "f05535a0efcb2134c478d1e88434fadf486d42b5",
         "type": "github"
       },
       "original": {
@@ -1112,11 +1112,11 @@
         "steel": "steel"
       },
       "locked": {
-        "lastModified": 1790931706,
-        "narHash": "sha256-jM76PAXc4fWQvW2ry1BYKsCcJVcWAfB1afW0t/NJgQ0=",
+        "lastModified": 1793279503,
+        "narHash": "sha256-7hUov0iPTjyP2iLi71t4lLNWPwtTA7dgKyhU5nOL6O4=",
         "ref": "refs/heads/master",
-        "rev": "416afbba0ce929146d33c885452eeba8c3b756e8",
-        "revCount": 59,
+        "rev": "9a01175b291390e85a0eb8a8120bf8e9476444a0",
+        "revCount": 71,
         "type": "git",
         "url": "ssh://git@github.com/crtschin/privatefiles"
       },
@@ -1520,11 +1520,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1790190268,
-        "narHash": "sha256-kObt0MLJZYASWM1vexZTPaIeFaU2XpT9sHUSdClRz2Y=",
+        "lastModified": 1793002320,
+        "narHash": "sha256-Q1VcRGTN3BO/UYTY0/SBN05v/0Dy+iEUNFshHoBjNVM=",
         "owner": "agavra",
         "repo": "tuicr",
-        "rev": "9175dc95b97a0a7dd290d43d38385745a7fb7d40",
+        "rev": "52a56e1a471960511c693f21a539c81ff934af55",
         "type": "github"
       },
       "original": {

@@ -132,7 +132,7 @@ in
         # Absolute, so an earlier `delta` on PATH cannot take over the pager.
         pager = {
           log = deltaBin;
-          # diff = "difft";
+          diff = deltaBin;
           reflog = deltaBin;
           show = deltaBin;
         };
@@ -150,7 +150,6 @@ in
           excludesfile = "${../../.config/global.gitignore}";
         };
         diff = {
-          external = "difft";
           algorithm = "histogram";
           # Try to break up diffs at blank lines
           compactionHeuristic = true;

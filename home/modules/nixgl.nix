@@ -2,7 +2,6 @@
   config,
   pkgs,
   lib,
-  inputs,
   ...
 }:
 let
@@ -17,7 +16,7 @@ in
   nixpkgs.overlays = [ nixGLOverlay ];
   targets.genericLinux = {
     nixGL = {
-      packages = inputs.nixgl.packages;
+      packages = pkgs.nixgl;
       defaultWrapper = "mesa";
       offloadWrapper = "mesaPrime";
       installScripts = [

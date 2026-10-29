@@ -88,9 +88,9 @@
         git_status = {
           disabled = false;
           conflicted = "⚔️";
-          ahead = "🏎️💨";
+          ahead = "🚀";
           behind = "🐢";
-          diverged = "😵🏎️💨*$ahead_count🐢*$behind_count";
+          diverged = "😵🚀*$ahead_count🐢*$behind_count";
           untracked = "🛤️";
           stashed = "📦";
           modified = "📝";
