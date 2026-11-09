@@ -92,13 +92,6 @@ in
     // haskell.languageServers;
     grammar = [
       {
-        "name" = "nix";
-        "source" = {
-          git = "https://github.com/nix-community/tree-sitter-nix";
-          rev = inputs.tree-sitter-nix.rev;
-        };
-      }
-      {
         "name" = "gitcommit";
         "source" = {
           git = "https://github.com/gbprod/tree-sitter-gitcommit";

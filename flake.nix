@@ -83,11 +83,6 @@
       flake = false;
     };
 
-    tree-sitter-nix = {
-      url = "github:nix-community/tree-sitter-nix";
-      flake = false;
-    };
-
     tree-sitter-gitcommit = {
       url = "github:gbprod/tree-sitter-gitcommit";
       flake = false;

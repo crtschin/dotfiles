@@ -64,6 +64,9 @@ in
       graphviz
       gprof2dot
 
+      kubectl
+      rancher
+
       sqlite
       sqldiff
       # i3lock-color

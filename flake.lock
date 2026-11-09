@@ -727,11 +727,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1788259558,
-        "narHash": "sha256-Er4/WCsILgUrS6L5lMV9NiUPOcn6/XGUtld6zhUanyQ=",
+        "lastModified": 1794248582,
+        "narHash": "sha256-RI3Q+7qZjl8YdEMH0EMrdlUSdgXjv8zZMOgbNvjN/oA=",
         "owner": "crtschin",
         "repo": "helix",
-        "rev": "992106190e19cb2a5ef58bcc7762dc59c3693fdc",
+        "rev": "9802fef58ed26d822f6e286b0b45f5fb68a51cc0",
         "type": "github"
       },
       "original": {
@@ -1112,11 +1112,11 @@
         "steel": "steel"
       },
       "locked": {
-        "lastModified": 1793279503,
-        "narHash": "sha256-7hUov0iPTjyP2iLi71t4lLNWPwtTA7dgKyhU5nOL6O4=",
+        "lastModified": 1793966647,
+        "narHash": "sha256-uWsX6RTJbwBCYP/IgBAfrcYoqXh6KvgQbSOYSi4gU8g=",
         "ref": "refs/heads/master",
-        "rev": "9a01175b291390e85a0eb8a8120bf8e9476444a0",
-        "revCount": 71,
+        "rev": "da0c26e2f117b93e4b74b2d0ed2f6543324ec364",
+        "revCount": 72,
         "type": "git",
         "url": "ssh://git@github.com/crtschin/privatefiles"
       },
@@ -1149,7 +1149,6 @@
         "tree-sitter-gitcommit": "tree-sitter-gitcommit",
         "tree-sitter-haskell": "tree-sitter-haskell_2",
         "tree-sitter-haskell-contrib": "tree-sitter-haskell-contrib",
-        "tree-sitter-nix": "tree-sitter-nix",
         "treehouse": "treehouse",
         "tuicr": "tuicr",
         "wofi-themes": "wofi-themes"
@@ -1420,22 +1419,6 @@
         "owner": "crtschin",
         "ref": "crtschin/scratch",
         "repo": "tree-sitter-haskell",
-        "type": "github"
-      }
-    },
-    "tree-sitter-nix": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1782398711,
-        "narHash": "sha256-DFmFRZ47TPr8mgmRyXuHLfkQRmO58m4QyN9OBISb7IE=",
-        "owner": "nix-community",
-        "repo": "tree-sitter-nix",
-        "rev": "3d0173d903e630b6e14d17f1cf79488791379ded",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "tree-sitter-nix",
         "type": "github"
       }
     },
