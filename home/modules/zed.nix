@@ -35,7 +35,7 @@
 
     userSettings = {
       theme = {
-        mode = "dark";
+        mode = "system";
         light = "Gruvbox Light Soft";
         dark = "Gruvbox Dark Soft";
       };

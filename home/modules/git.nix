@@ -33,6 +33,19 @@ in
     inputs.tuicr.packages.${system}.default
   ];
 
+  theme.files."git.inc" =
+    { mode, ... }:
+    ''
+      [delta]
+      syntax-theme = ${
+        {
+          dark = "gruvbox-dark";
+          light = "GitHub";
+        }
+        .${mode}
+      }
+    '';
+
   # tuicr: https://github.com/agavra/tuicr/blob/main/docs/CONFIG.md
   xdg.configFile."tuicr/config.toml".text = ''
     theme = "gruvbox-dark"
@@ -47,15 +60,6 @@ in
   programs = {
     gitui = {
       enable = true;
-      theme = ''
-        (
-          selection_bg: Some("${pkgs.riceExtendedColorPalette.selection_background}"),
-          selection_fg: Some("${pkgs.riceExtendedColorPalette.selection_foreground}"),
-          command_fg: Some("${pkgs.riceExtendedColorPalette.background}"),
-          cmdbar_bg: Some("${pkgs.riceExtendedColorPalette.foreground}"),
-          cmdbar_extra_lines_bg: Some("${pkgs.riceExtendedColorPalette.foreground}"),
-        )
-      '';
       keyConfig = ''
         (
           open_help: Some(( code: Char('?'), modifiers: "")),
@@ -103,6 +107,7 @@ in
     git = {
       enable = true;
       lfs.enable = true;
+      includes = [ { path = "${config.theme.current}/git.inc"; } ];
       # Prevent bad objects from spreading.
       # transfer.fsckObjects = true;
       # attributes = [
@@ -141,7 +146,6 @@ in
         interactive.diffFilter = "${deltaBin} --color-only";
         delta = {
           features = "interactive unobtrusive-line-numbers decorations";
-          syntax-theme = "gruvbox-dark";
         };
         core = {
           # core.editor outranks EDITOR, so name the editor explicitly. Uses the

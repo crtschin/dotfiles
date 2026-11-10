@@ -40,12 +40,55 @@ rec {
       );
 
     getThemeByName = name: parseTheme (_themeNameToThemePath name);
-    riceKittyTheme = getThemeByName "GruvboxMaterialDarkSoft";
   };
 
-  riceColorPalette =
-    with self.rice.colorPalette;
-    self.lib.nix-rice.palette.toRgbHex {
+  mkColorPalette =
+    theme:
+    with theme;
+    rec {
+      normal = palette.defaultPalette // {
+        black = color0;
+        red = color1;
+        green = color2;
+        yellow = color3;
+        blue = color4;
+        magenta = color5;
+        cyan = color6;
+        white = color7;
+      };
+      bright = palette.brighten brighten normal // {
+        black = color8;
+        red = color9;
+        green = color10;
+        yellow = color11;
+        blue = color12;
+        magenta = color13;
+        cyan = color14;
+        white = color15;
+      };
+      dark = palette.darken darken normal;
+      primary = {
+        inherit background foreground theme;
+        bright_foreground = color.brighten brighten foreground;
+        dim_foreground = color.darken darken foreground;
+        bright_background = color.brighten brighten background;
+        dim_background = color.darken darken background;
+      };
+    }
+    // theme;
+
+  mkExtendedColorPalette =
+    colorPalette:
+    with colorPalette;
+    (self.lib.nix-rice.palette.toRgbHex {
+      inherit
+        normal
+        bright
+        dark
+        primary
+        ;
+    })
+    // self.lib.nix-rice.palette.toRgbHex {
       inherit
         color0
         color1
@@ -70,50 +113,17 @@ rec {
         selection_foreground
         ;
     };
-  riceExtendedColorPalette =
-    with self.rice.colorPalette;
-    (self.lib.nix-rice.palette.toRgbHex {
-      inherit
-        normal
-        bright
-        dark
-        primary
-        ;
-    })
-    // riceColorPalette;
-  rice = with self.kittyParseUtils.riceKittyTheme; {
-    colorPalette = rec {
-      normal = palette.defaultPalette // {
-        black = color0;
-        red = color1;
-        green = color2;
-        yellow = color3;
-        blue = color4;
-        magenta = color5;
-        cyan = color6;
-        white = color7;
-      };
-      bright = palette.brighten brighten normal // {
-        black = color8;
-        red = color9;
-        green = color10;
-        yellow = color11;
-        blue = color12;
-        magenta = color13;
-        cyan = color14;
-        white = color15;
-      };
-      dark = palette.darken darken normal;
-      primary = {
-        inherit background foreground;
-        theme = self.kittyParseUtils.riceKittyTheme;
-        bright_foreground = color.brighten brighten foreground;
-        dim_foreground = color.darken darken foreground;
-        bright_background = color.brighten brighten background;
-        dim_background = color.darken darken background;
-      };
-    }
-    // self.kittyParseUtils.riceKittyTheme;
+
+  riceExtendedColorPalette = rice.palettes.dark;
+
+  rice = {
+    themeNames = {
+      dark = "GruvboxMaterialDarkSoft";
+      light = "GitHub_Light";
+    };
+    palettes = builtins.mapAttrs (
+      _: name: mkExtendedColorPalette (mkColorPalette (self.kittyParseUtils.getThemeByName name))
+    ) rice.themeNames;
     font = {
       normal = {
         name = "FiraCode";

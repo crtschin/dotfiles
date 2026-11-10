@@ -19,7 +19,8 @@
     bat = {
       enable = true;
       config = {
-        theme = "gruvbox-dark";
+        theme-light = "GitHub";
+        theme-dark = "gruvbox-dark";
       };
       themes = {
         gruvbox = {
@@ -93,6 +94,10 @@
               "dark"
               "unknown"
             ];
+          }
+          {
+            file = "skins/white.hjson";
+            luma = "light";
           }
         ];
       };

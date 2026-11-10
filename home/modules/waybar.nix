@@ -100,7 +100,7 @@ in
               on-scroll = 1;
               format = {
                 months = "<span color='${rgbTheme.normal.blue}'><b>{}</b></span>";
-                days = "<span color='${rgbTheme.foreground}'><b>{}</b></span>";
+                days = "<b>{}</b>";
                 weeks = "<span color='${rgbTheme.normal.cyan}'><b>W{}</b></span>";
                 weekdays = "<span color='${rgbTheme.normal.cyan}'><b>{}</b></span>";
                 today = "<span color='${rgbTheme.normal.green}'><b><u>{}</u></b></span>";
@@ -131,12 +131,7 @@ in
         /* Modified from
           https://github.com/Pipshag/dotfiles_gruvbox/blob/master/.config/waybar/style.css
         */
-        @define-color bg ${rgbTheme.background};
-        @define-color fg ${rgbTheme.foreground};
-        @define-color critical ${rgbTheme.normal.red};
-        @define-color warning ${rgbTheme.normal.yellow};
-        @define-color focus ${rgbTheme.normal.green};
-        @define-color subtle ${rgbTheme.normal.blue};
+        @import url("file://${config.theme.current}/waybar.css");
 
         * {
             border: none;
@@ -213,5 +208,21 @@ in
         enable = true;
       };
     };
+  };
+
+  theme = {
+    files."waybar.css" =
+      { palette, ... }:
+      ''
+        @define-color bg ${palette.background};
+        @define-color fg ${palette.foreground};
+        @define-color critical ${palette.normal.red};
+        @define-color warning ${palette.normal.yellow};
+        @define-color focus ${palette.normal.green};
+        @define-color subtle ${palette.normal.blue};
+      '';
+    onSwitch = ''
+      ${config.systemd.user.systemctlPath} --user try-reload-or-restart waybar.service
+    '';
   };
 }

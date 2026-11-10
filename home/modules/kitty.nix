@@ -1,13 +1,41 @@
 {
   config,
+  lib,
   pkgs,
   inputs,
   ...
 }:
 let
-
+  autoThemes = {
+    inherit (pkgs.rice.themeNames) dark light;
+    no-preference = pkgs.rice.themeNames.dark;
+  };
+  copyAutoTheme =
+    mode: name:
+    let
+      src = pkgs.writeText "kitty-${mode}-theme.auto.conf" ''
+        include ${pkgs.kitty-themes}/share/kitty-themes/themes/${name}.conf
+      '';
+      dest = "${config.xdg.configHome}/kitty/${mode}-theme.auto.conf";
+    in
+    ''
+      if ! cmp -s ${src} ${dest}; then
+        run install -Dm644 ${src} ${dest}
+        changed=1
+      fi
+    '';
 in
 {
+  # Copied, not linked. kitty re-reads an auto theme only when its mtime grows,
+  # and store files have mtime 1.
+  home.activation.kittyAutoThemes = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    changed=
+    ${lib.concatStrings (lib.mapAttrsToList copyAutoTheme autoThemes)}
+    if [[ -n $changed ]]; then
+      run ${lib.getExe' pkgs.procps "pkill"} -USR1 -u "$USER" kitty || true
+    fi
+  '';
+
   programs = {
     kitty = {
       enable = true;
@@ -32,8 +60,7 @@ in
         tab_powerline_style = "slanted";
         update_check_interval = 0;
         visual_bell_duration = "0.5";
-      }
-      // pkgs.riceColorPalette;
+      };
       quickAccessTerminalConfig = { };
       keybindings = {
         "ctrl+c" = "copy_or_interrupt";

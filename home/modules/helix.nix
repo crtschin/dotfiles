@@ -29,7 +29,10 @@ in
         cargoBuildFeatures = (oa.cargoBuildFeatures or [ ]) ++ [ "steel" ];
       });
       settings = {
-        theme = "gruvbox_dark_soft";
+        theme = {
+          light = "github_light";
+          dark = "gruvbox_dark_soft";
+        };
         editor = {
           bufferline = "always";
           color-modes = true;

@@ -4,9 +4,36 @@
   inputs,
   ...
 }:
-let
-in
 {
+  xdg.configFile."dunst/dunstrc.d/90-theme.conf".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.theme.current}/dunst.conf";
+
+  theme = {
+    files."dunst.conf" =
+      { palette, ... }:
+      let
+        colors = ''
+          background = "${palette.background}"
+          foreground = "${palette.foreground}"
+        '';
+      in
+      ''
+        [global]
+        separator_color = "${palette.normal.black}"
+        frame_color = "${palette.normal.blue}"
+
+        [urgency_low]
+        ${colors}
+        [urgency_normal]
+        ${colors}
+        [urgency_critical]
+        ${colors}
+      '';
+    onSwitch = ''
+      ${config.systemd.user.systemctlPath} --user try-reload-or-restart dunst.service
+    '';
+  };
+
   services = {
     dunst = {
       enable = true;
@@ -42,9 +69,7 @@ in
           separator_height = 2;
           padding = 8;
           horizontal_padding = 8;
-          separator_color = "#585858";
           frame_width = 1;
-          frame_color = "#83a598";
           # dunst grabs these through X11, so under sway they do nothing. Bind
           # dunstctl in the compositor instead.
           close = "ctrl+space";
@@ -53,18 +78,12 @@ in
           context = "ctrl+shift+period";
         };
         urgency_low = {
-          background = "#282828";
-          foreground = "#ebdbb2";
           timeout = 5;
         };
         urgency_normal = {
-          background = "#282828";
-          foreground = "#ebdbb2";
           timeout = 20;
         };
         urgency_critical = {
-          background = "#282828";
-          foreground = "#ebdbb2";
           timeout = 0;
         };
       };

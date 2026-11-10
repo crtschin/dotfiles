@@ -75,6 +75,7 @@ let
       "${modifier}+Tab" = "workspace back_and_forth";
       "${modifier}+Shift+r" = "reload";
       "${modifier}+Shift+l" = lockscreenCmd;
+      "${modifier}+Shift+t" = "exec ${super.lib.getExe self.darkman} toggle";
       "${modifier}+m" = "exec ${super.lib.getExe moveWorkspaceToNextOutput}";
       "${modifier}+Shift+p" = "exec ${super.lib.getExe self.flameshot} gui";
       "XF86AudioRaiseVolume" = "exec ${super.lib.getExe self.playerctl} volume 0.05+";

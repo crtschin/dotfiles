@@ -21,6 +21,7 @@
     ./home/modules/kitty.nix
     ./home/modules/starship.nix
     ./home/modules/sway.nix
+    ./home/modules/theme.nix
     ./home/modules/vim.nix
     ./home/modules/waybar.nix
     ./home/modules/zed.nix
@@ -130,23 +131,28 @@
     subpixelRendering = "rgb";
   };
 
-  gtk = rec {
+  # No gtk.theme or gtk.colorScheme. Activation writes them to dconf, undoing
+  # the active mode.
+  gtk = {
     enable = true;
     font = {
       package = pkgs.rice.font.normal.package;
       name = pkgs.rice.font.normal.name;
       size = pkgs.rice.font.normal.size;
     };
-    theme = {
-      name = "gruvbox-dark";
-      package = pkgs.gruvbox-dark-gtk;
-    };
-    gtk4.theme = theme;
     iconTheme = {
       name = "gruvbox-dark";
       package = pkgs.gruvbox-dark-icons-gtk;
     };
   };
+
+  theme.onSwitch = ''
+    case "$mode" in
+      light) gtk_theme=Adwaita ;;
+      *) gtk_theme=gruvbox-dark ;;
+    esac
+    ${lib.getExe pkgs.dconf} write /org/gnome/desktop/interface/gtk-theme "'$gtk_theme'"
+  '';
 
   xdg = {
     enable = true;
@@ -197,7 +203,7 @@
     btop = {
       enable = true;
       settings = {
-        color_theme = "gruvbox_dark";
+        color_theme = "TTY";
         theme_background = true;
         truecolor = true;
         vim_keys = true;
