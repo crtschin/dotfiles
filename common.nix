@@ -7,6 +7,7 @@
 }:
 {
   imports = [
+    ./home/nixpkgs.nix
     ./home/shell.nix
     ./home/services.nix
     ./home/modules/dunst.nix
@@ -29,8 +30,9 @@
 
   systemd.user.startServices = "sd-switch";
 
-  nixpkgs.config.allowUnfree = true;
   home = {
+    username = "crtschin";
+    homeDirectory = "/home/crtschin";
     packages = with pkgs; [
       # Sound
       pavucontrol
@@ -42,7 +44,6 @@
       fx
       ripgrep
       xclip
-      direnv
       p7zip
       hivemind
       process-compose
@@ -83,7 +84,6 @@
       nixfmt
       any-nix-shell
       cachix
-      nix-direnv
       nix-tree
       nix-diff
       nvd
@@ -212,7 +212,6 @@
 
     firefox = {
       enable = true;
-      package = pkgs.firefox;
       # TODO: Change this to
       # configPath = "${config.xdg.configHome}/mozilla/firefox";
       configPath = ".mozilla/firefox";
@@ -304,7 +303,7 @@
   services = {
     flameshot = {
       enable = true;
-      package = pkgs.flameshot;
+      package = pkgs.flameshot.override { enableWlrSupport = true; };
     };
     playerctld = {
       enable = true;
@@ -324,7 +323,6 @@
     XDG_SESSION_TYPE = "wayland";
     PAGER = "${pkgs.bat}/bin/bat -S";
     MANPAGER = "${pkgs.bat}/bin/bat -S -l man";
-    TERMINAL = pkgs.configuration.variables.terminal;
     RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
     NIXPKGS_ALLOW_INSECURE = 1;
     GTK_USE_PORTAL = 1;

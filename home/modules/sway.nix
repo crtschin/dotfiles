@@ -6,22 +6,62 @@
   ...
 }:
 let
-  configuration = pkgs.configuration;
   rgbTheme = pkgs.riceExtendedColorPalette;
-  enable = configuration.flags.sway;
-  wayland = configuration.flags.protocol.wayland;
+  modifier = "Mod4";
+  terminal = config.home.sessionVariables.TERMINAL;
   # home-manager's own escape hatch for hosts where the user manager is the
   # distro's systemd rather than the one in this closure.
   systemctl = config.systemd.user.systemctlPath;
+  toLockColor = color: lib.strings.removePrefix "#" color;
+  # Cycles through the active outputs, so it works whichever side the other
+  # monitor is docked on (see kanshi `side`).
+  moveWorkspaceToNextOutput = pkgs.writeShellApplication {
+    name = "sway-move-workspace-to-next-output";
+    runtimeInputs = [
+      pkgs.sway
+      pkgs.jq
+    ];
+    text = ''
+      swaymsg move workspace to output "$(swaymsg -t get_outputs | jq -r '[.[] | select(.active)] as $o | $o[(($o | map(.focused) | index(true)) + 1) % ($o | length)].name')"
+    '';
+  };
+  lockCommand = lib.concatStrings [
+    # Resolve swaylock off PATH rather than pinning the nixpkgs store path.
+    # nixpkgs' swaylock links nixpkgs' libpam, which loads pam_unix.so from
+    # its own store lib/security and shells out to a non-setuid unix_chkpwd,
+    # so it can never read /etc/shadow on a non-NixOS host and rejects every
+    # password. The distro swaylock uses the distro's setuid helper.
+    "exec swaylock"
+    " -n"
+    " -c ${toLockColor rgbTheme.background}"
+    " --font ${pkgs.rice.font.monospace.name}"
+    " --text-color ${toLockColor rgbTheme.foreground}"
+    " --text-clear-color ${toLockColor rgbTheme.foreground}"
+    " --text-ver-color ${toLockColor rgbTheme.foreground}"
+    " --text-wrong-color ${toLockColor rgbTheme.foreground}"
+    " --key-hl-color ${toLockColor rgbTheme.normal.green}"
+    " --bs-hl-color ${toLockColor rgbTheme.normal.yellow}"
+    " --ring-clear-color ${toLockColor rgbTheme.normal.yellow}"
+    " --ring-color ${toLockColor rgbTheme.normal.cyan}"
+    " --ring-ver-color ${toLockColor rgbTheme.normal.white}"
+    " --ring-wrong-color ${toLockColor rgbTheme.normal.red}"
+    " --inside-clear-color ${toLockColor rgbTheme.background}"
+    " --inside-color ${toLockColor rgbTheme.background}"
+    " --inside-ver-color ${toLockColor rgbTheme.background}"
+    " --inside-wrong-color ${toLockColor rgbTheme.background}"
+    " --line-clear-color ${toLockColor rgbTheme.normal.black}"
+    " --line-color ${toLockColor rgbTheme.normal.black}"
+    " --line-ver-color ${toLockColor rgbTheme.normal.black}"
+    " --line-wrong-color ${toLockColor rgbTheme.normal.black}"
+    " --image ~/Pictures/Wallpapers/background.png"
+  ];
 in
 {
-  home.packages =
-    with pkgs;
-    pkgs.onlyIfList enable [
-      swaybg
-      wl-clipboard
-      grim
-    ];
+  home.packages = with pkgs; [
+    swaybg
+    wl-clipboard
+    grim
+  ];
 
   # xdg-desktop-portal caches its environment for its whole lifetime. Activated
   # before sway publishes the session env, it comes up with an empty
@@ -31,7 +71,7 @@ in
   # running from earlier in the login session.
   #
   # The frontend alone is enough. It re-activates the wlr backend on demand.
-  systemd.user.services = pkgs.onlyIfAttrs enable {
+  systemd.user.services = {
     xdg-desktop-portal-reload = {
       Unit = {
         Description = "Restart xdg-desktop-portal with the sway session environment";
@@ -48,7 +88,7 @@ in
   # Nothing here defines sway-session.target, so a host missing its distro's
   # sway-systemd integration would boot into a session where waybar, kanshi and the
   # portal reload never start, with nothing to say why. Catch it at switch time.
-  home.activation = pkgs.onlyIfAttrs enable {
+  home.activation = {
     checkSwaySessionTarget = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       if ! ${systemctl} --user list-unit-files sway-session.target > /dev/null 2>&1; then
         warnEcho "sway-session.target not found. Install your distro's sway-systemd integration, or waybar, kanshi and xdg-desktop-portal-reload will not start."
@@ -58,10 +98,10 @@ in
 
   programs = {
     waybar = {
-      enable = wayland;
+      enable = true;
     };
     wofi = {
-      enable = wayland;
+      enable = true;
       style = ''
         ${builtins.readFile (inputs.wofi-themes + "/themes/gruvbox.css")}
       '';
@@ -74,7 +114,7 @@ in
   wayland = {
     windowManager = {
       sway = {
-        inherit enable;
+        enable = true;
         package = pkgs.sway;
         checkConfig = false;
         # Both hosts already bootstrap the session from /etc/sway/config.d, included
@@ -98,31 +138,20 @@ in
 
           include /etc/sway/config.d/*
 
-          ${configuration.sway.colorTheme}
+          for_window [class=".*"] border pixel 2
+
           smart_gaps on
           gaps inner 10
-
-          # configuration.sway.assign and .workspaces are i3-shaped and unused here.
-          # config.assigns below carries every `class` match those assigns had, plus
-          # the app_id matches Wayland-native windows need. `output primary` and
-          # `secondary` are i3 names, and kanshi pins workspaces to outputs instead.
-
-          # bar {
-          #   swaybar_command waybar
-          # }
 
           output * bg ${rgbTheme.primary.dim_background} solid_color
         '';
         config = {
           assigns = {
-            # "10: terminal" = [
-            #   { app_id = configuration.terminal.name; }
-            # ];
             "9: music" = [
               { class = "Spotify"; }
             ];
             "3: web" = [
-              { class = "Firefox"; }
+              { app_id = "firefox"; }
               { instance = "brave-browser"; }
             ];
             # The `codes` aliases run `code` with no ozone flag, so VS Code comes up
@@ -132,16 +161,67 @@ in
               { class = "Code"; }
             ];
           };
-          fonts = configuration.sway.fonts;
-          keybindings = configuration.sway.keybindings;
+          fonts = {
+            names = [
+              "Font Awesome 5 Free, ${pkgs.rice.font.monospace.name}, DejaVu Sans Mono, Monospace"
+            ];
+            size = "${toString pkgs.rice.font.monospace.size}";
+          };
+          keybindings = lib.mkOptionDefault {
+            "${modifier}+p" = "exec PATH=~/.nix-profile/bin:$PATH ${pkgs.wofi}/bin/wofi --show run,drun";
+            "${modifier}+q" = "kill";
+            "${modifier}+Return" = "exec PATH=~/.nix-profile/bin:$PATH ${terminal}";
+            "${modifier}+Shift+Return" = "exec PATH=~/.nix-profile/bin:$PATH ${terminal} quick-access-terminal";
+            "${modifier}+Tab" = "workspace back_and_forth";
+            "${modifier}+Shift+r" = "reload";
+            "${modifier}+Shift+l" = lockCommand;
+            "${modifier}+Shift+t" = "exec ${lib.getExe pkgs.darkman} toggle";
+            "${modifier}+m" = "exec ${lib.getExe moveWorkspaceToNextOutput}";
+            "${modifier}+Shift+p" = "exec ${lib.getExe config.services.flameshot.package} gui";
+            "XF86AudioRaiseVolume" = "exec ${lib.getExe pkgs.playerctl} volume 0.05+";
+            "XF86AudioLowerVolume" = "exec ${lib.getExe pkgs.playerctl} volume 0.05-";
+            "XF86AudioStop" = "exec ${lib.getExe pkgs.playerctl} play-pause";
+            "${modifier}+b" = null;
+            "${modifier}+e" = null;
+            "${modifier}+s" = null;
+            "${modifier}+v" = null;
+            "${modifier}+w" = null;
+          };
+          colors =
+            let
+              inactive = {
+                border = rgbTheme.normal.black;
+                background = rgbTheme.normal.black;
+                text = rgbTheme.normal.yellow;
+                indicator = rgbTheme.normal.magenta;
+                childBorder = rgbTheme.normal.black;
+              };
+            in
+            {
+              focused = {
+                border = rgbTheme.normal.green;
+                background = rgbTheme.normal.green;
+                text = rgbTheme.normal.black;
+                indicator = rgbTheme.normal.magenta;
+                childBorder = rgbTheme.normal.green;
+              };
+              focusedInactive = inactive;
+              unfocused = inactive;
+              urgent = {
+                border = rgbTheme.normal.red;
+                background = rgbTheme.normal.red;
+                text = rgbTheme.normal.white;
+                indicator = rgbTheme.normal.red;
+                childBorder = rgbTheme.normal.red;
+              };
+            };
           startup = [
-            { command = configuration.variables.terminal; }
-            { command = "${pkgs.firefox}/bin/firefox"; }
+            { command = terminal; }
+            { command = lib.getExe config.programs.firefox.finalPackage; }
             { command = "${pkgs.spotify}/bin/spotify"; }
           ];
           bars = [ ];
-          modifier = configuration.variables.modifier;
-          terminal = configuration.terminal.name;
+          inherit modifier terminal;
         };
       };
     };

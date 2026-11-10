@@ -1,33 +1,4 @@
-self: super:
-let
-  lib = super.lib;
-in
-with lib;
-rec {
-  configuration = super.configuration // rec {
-    terminal = {
-      package = super.kitty;
-      name = "kitty --single-instance";
-    };
-    rice = {
-      brighten = 20;
-      darken = 20;
-    };
-    variables = {
-      modifier = "Mod4";
-      terminal = "${terminal.package}/bin/${terminal.name}";
-    };
-    flags = rec {
-      sway = super.configuration.wm == "sway";
-      hyprland = super.configuration.wm == "hyprland";
-      i3 = super.configuration.wm == "i3";
-      protocol = {
-        x = i3;
-        wayland = hyprland || sway;
-      };
-    };
-  };
-
+self: super: {
   gitBlameURL = super.writeScript "git-blame-url" ''
     set -e
     buffer_name=$1
@@ -38,50 +9,6 @@ rec {
     origin_commit_file=$(echo ''${blame_lines[10]} | awk "{print \$3}")
     gh browse $origin_commit_file:$origin_commit_linenumber --commit=$origin_commit_hash
   '';
-
-  # * Utilities
-
-  assertOneOfSet =
-    set:
-    let
-      vals = lib.attrsets.attrValues set;
-      keys = lib.attrNames set;
-    in
-    lib.asserts.assertMsg (lib.lists.findSingle (b: b) false false vals) ''
-      Expected one of ${lib.strings.concatStringsSep ", " keys} to be true.
-        Received ${lib.strings.concatStringsSep ", " (map toString vals)}
-    '';
-
-  onlyIfAttrs = b: set: if b then set else { };
-  onlyIfList = b: set: if b then set else [ ];
-
-  # Usage notice, install wrapped packages in `/usr/bin`
-  nativeWrapper =
-    program:
-    super.writeShellScriptBin program.pname ''
-      PATH=/usr/bin:${program}/bin ${program.pname} "$@"
-    '';
-
-  recursiveMerge =
-    attrList:
-    let
-      f =
-        attrPath:
-        zipAttrsWith (
-          n: values:
-          if tail values == [ ] then
-            head values
-          else if all isList values then
-            unique (concatLists values)
-          else if all isAttrs values then
-            f (attrPath ++ [ n ]) values
-          else
-            last values
-        );
-    in
-    f [ ] attrList;
-
-  # * Actual overrides
 
   monitor-heap = super.writeShellScriptBin "monitor-heap" ''
     #!/bin/sh
@@ -96,10 +23,6 @@ rec {
       kill -HUP $gvpsnum
     done
   '';
-
-  flameshot = super.flameshot.override {
-    enableWlrSupport = configuration.flags.protocol.wayland;
-  };
 
   # pgcli = super.pgcli.overrideAttrs (_: {
   #   doCheck = false;

@@ -1,10 +1,6 @@
 { pkgs, ... }:
 {
   services = {
-    lorri = {
-      enable = true;
-      enableNotifications = true;
-    };
     home-manager = {
       autoUpgrade = {
         enable = false;

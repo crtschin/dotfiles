@@ -8,20 +8,7 @@
 let
   lib = pkgs.lib;
   deltaBin = lib.getExe pkgs.delta;
-  precondition =
-    assert lib.asserts.assertMsg (builtins.hasAttr "git" pkgs.configuration) ''
-      Should configure git using an overlay
-      git = {
-        userEmail = "<userEmail>";
-        userName = "<userName>";
-        signingKey = "<signingKey>";
-      };
-    '';
-    {
-      userName = pkgs.configuration.git.userName;
-      userEmail = pkgs.configuration.git.userEmail;
-      signingKey = pkgs.configuration.git.signingKey;
-    };
+  user = config.programs.git.settings.user;
 in
 {
   home.packages = [
@@ -94,13 +81,10 @@ in
       enable = true;
       settings = {
         user = {
-          name = precondition.userName;
-          email = precondition.userEmail;
+          name = user.name;
+          email = user.email;
         };
-        author = {
-          name = precondition.userName;
-          email = precondition.userEmail;
-        };
+        author = { inherit (user) name email; };
       };
     };
 
@@ -116,19 +100,11 @@ in
       # Also emits gpg.ssh.program, the ssh-keygen signer path.
       signing = {
         format = "ssh";
-        key = precondition.signingKey;
         signByDefault = false;
       };
       settings = {
-        user = {
-          name = precondition.userName;
-          email = precondition.userEmail;
-          useConfigOnly = true;
-        };
-        author = {
-          name = precondition.userName;
-          email = precondition.userEmail;
-        };
+        user.useConfigOnly = true;
+        author = { inherit (user) name email; };
         alias = {
           lc = "!fish -c 'git checkout (git branch --list --sort=-committerdate | string trim | fzf --preview=\"git log --stat -n 10 --decorate --color=always {}\")'";
           oc = "!fish -c 'git checkout (git for-each-ref refs/remotes/origin/ --format=\"%(refname:short)\" --sort=-committerdate|perl -p -e \"s#^origin/##g\"|head -100|string trim|fzf --preview=\"git log --stat -n 10 --decorate --color=always origin/{}\")'";

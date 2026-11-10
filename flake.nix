@@ -6,16 +6,6 @@
       # url = "flake:nixpkgs/nixos-26.11";
     };
 
-    # Unmerged nixpkgs pull requests, pinned to the pull request head commit so
-    # a force push cannot change what builds. packagesFromNixpkgs below lifts
-    # single packages out of them. Drop the input once the change reaches
-    # nixpkgs-unstable.
-    #
-    # NixOS/nixpkgs#565929: claude-code 2.1.280
-    nixpkgs-pr-565929 = {
-      url = "github:NixOS/nixpkgs/6af5cd1a6acc0416bd2c85197480dafe374eeb53";
-    };
-
     flake-utils = {
       url = "github:numtide/flake-utils";
     };
@@ -122,10 +112,6 @@
       url = "github:m15a/flake-awesome-neovim-plugins";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix-doom-emacs-unstraightened = {
-      url = "github:marienz/nix-doom-emacs-unstraightened";
-      inputs.nixpkgs.follows = "";
-    };
 
     # SHELL
 
@@ -156,10 +142,6 @@
       git-hooks,
       nixpkgs,
       home-manager,
-      nix-rice,
-      nixgl,
-      helix-crtschin,
-      awesome-neovim-plugins,
       nix-std,
       private,
       ...
@@ -167,52 +149,9 @@
     let
       system = "x86_64-linux";
       std = nix-std;
-      # Take the named packages from another nixpkgs checkout. The config has to
-      # match the one below, or an unfree package throws on evaluation.
-      packagesFromNixpkgs =
-        input: names:
-        let
-          other = import input {
-            inherit system;
-            config = {
-              allowUnfree = true;
-            };
-          };
-        in
-        _: _: nixpkgs.lib.getAttrs names other;
-
-      overlays = [
-        nix-rice.overlays.default
-        nixgl.overlay
-        # nixGL's check phase calls pcregrep, but nixpkgs dropped pcre.
-        (final: prev: {
-          nixgl = prev.nixgl.override {
-            pcre = final.writeShellScriptBin "pcregrep" ''exec ${final.pcre2}/bin/pcre2grep "$@"'';
-          };
-        })
-        helix-crtschin.overlays.default
-        # The pinned perl scanner defines its own bsearch, which clashes with
-        # glibc's C23 macro of the same name.
-        (_: prev: {
-          helix = prev.helix.override {
-            grammarOverlays = [
-              (_: grammars: {
-                perl = grammars.perl.overrideAttrs (oa: {
-                  FLAGS = oa.FLAGS ++ [ "-std=gnu17" ];
-                });
-              })
-            ];
-          };
-        })
-        awesome-neovim-plugins.overlays.default
-        (packagesFromNixpkgs inputs.nixpkgs-pr-565929 [ "claude-code" ])
-      ];
-      pkgs = import nixpkgs {
-        inherit system overlays;
-        config = {
-          allowUnfree = true;
-        };
-      };
+      # Not legacyPackages. Its own `lib.extend` overlay would follow the module
+      # overlays and drop the `lib.nix-rice` that nix-rice merges in.
+      pkgs = import nixpkgs { inherit system; };
 
       pythonEnv = pkgs.python3.withPackages (ps: [ ps.click ]);
 
@@ -281,11 +220,7 @@
             # The dotfiles argument always points to the flake root.
             dotfiles = self;
           };
-          modules = [
-            private.homeModule
-            inputs.nix-doom-emacs-unstraightened.homeModule
-          ]
-          ++ extraModules;
+          modules = [ private.homeModule ] ++ extraModules;
         };
     in
     {
@@ -311,7 +246,7 @@
         personal = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           modules = [
-            ./configuration.nix
+            ./personal/configuration.nix
           ];
         };
       };

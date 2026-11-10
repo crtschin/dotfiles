@@ -10,7 +10,6 @@
   imports = [
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
-    /etc/nixos/cachix.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
@@ -43,7 +42,6 @@
 
   networking = {
     hostName = "crtschin";
-    wireless.enable = false;
     networkmanager = {
       enable = true;
     };
@@ -97,10 +95,6 @@
   services = {
     displayManager = {
       defaultSession = "sway";
-      gdm = {
-        enable = false;
-        wayland = false;
-      };
       sddm.wayland.enable = true;
     };
     udisks2.enable = true;
@@ -164,7 +158,6 @@
   boot.kernelModules = [
     "snd-seq"
     "snd-rawmidi"
-    "ecryptfs"
   ];
 
   services.jack = {
@@ -227,12 +220,6 @@
     "/share/applications"
   ];
 
-  # List packages installed in system profile. To search, run:
-  # $ nix search wget
-  environment.systemPackages = [
-    pkgs.ecryptfs
-  ];
-
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
   # programs.mtr.enable = true;
@@ -254,7 +241,6 @@
     pam.services.lightdm.enableGnomeKeyring = false;
     pam.services.sddm.enableGnomeKeyring = false;
     polkit.enable = true;
-    pam.enableEcryptfs = true;
   };
   programs.ssh.startAgent = true;
   systemd = {

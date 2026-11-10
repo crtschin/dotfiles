@@ -7,7 +7,22 @@ hm command target:
 news target: (hm "news" target)
 switch target: (hm "switch" target)
 
-update +args:
+os_target := "personal"
+
+# `dry build` and `dry activate` map to nixos-rebuild's dry-* actions.
+[positional-arguments]
+os command *args:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  action=$1
+  shift
+  if [[ $action == dry ]]; then
+    action="dry-${1:?usage: just os dry <build|activate>}"
+    shift
+  fi
+  exec nixos-rebuild "$action" --sudo --flake .#{{os_target}} "$@"
+
+update *args:
   nix flake update {{args}}
 
 # Install/update the local Helix Steel plugins (cogs) listed in the flake, via forge

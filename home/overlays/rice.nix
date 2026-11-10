@@ -1,8 +1,8 @@
 self: super:
 with self.lib.nix-rice;
 let
-  brighten = super.configuration.rice.brighten;
-  darken = super.configuration.rice.darken;
+  brighten = 20;
+  darken = 20;
 
   _themePathToThemeName =
     path:

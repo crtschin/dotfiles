@@ -1,9 +1,8 @@
-self: super:
+{ lib, pkgs }:
 let
-  lib = super.lib;
   # kanshi.service runs with an empty Environment, so it inherits the systemd user
   # manager PATH, which has no Nix profile on it.
-  swaymsg = lib.getExe' self.sway "swaymsg";
+  swaymsg = lib.getExe' pkgs.sway "swaymsg";
 in
 rec {
   createKanshiName = monitor: lib.strings.toLower (builtins.replaceStrings [ " " ] [ "_" ] monitor);
@@ -22,11 +21,11 @@ rec {
   # wlr_output_layout_farthest_output in the opposite direction when nothing lies
   # that way, so once the workspace already sits on the rightmost output it wraps
   # back onto the laptop.
-  moveWorkspaceToExternalOutput = self.writeShellApplication {
+  moveWorkspaceToExternalOutput = pkgs.writeShellApplication {
     name = "kanshi-move-workspace-to-external-output";
     runtimeInputs = [
-      self.sway
-      self.jq
+      pkgs.sway
+      pkgs.jq
     ];
     text = ''
       external=$(swaymsg -t get_outputs \

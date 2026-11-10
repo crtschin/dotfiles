@@ -9,7 +9,10 @@
 }:
 let
   keymap = import ./helix/keymap.nix { inherit pkgs; };
-  langs = import ./helix/languages.nix { inherit pkgs inputs system; };
+  langs = import ./helix/languages.nix {
+    inherit pkgs inputs system;
+    ghcCoreTools = config.dotfiles.ghcCoreTools.enable;
+  };
 in
 {
   # `:csv-table` in helix.scm pipes the selection through mlr.

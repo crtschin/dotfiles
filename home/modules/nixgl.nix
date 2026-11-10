@@ -9,7 +9,6 @@ let
     brave = config.lib.nixGL.wrap super.brave;
     firefox = config.lib.nixGL.wrap super.firefox;
     kitty = config.lib.nixGL.wrap super.kitty;
-    alacritty = config.lib.nixGL.wrap super.alacritty;
   };
 in
 {

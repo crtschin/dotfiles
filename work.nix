@@ -6,35 +6,22 @@
   email,
   ...
 }:
-let
-  overlay = self: super: {
-    configuration = {
-      git = {
-        userName = "Curtis Chin Jen Sem";
-        userEmail = email;
-        signingKey = "/home/crtschin/.ssh/id_ed25519.pub";
-      };
-      wm = "sway";
-      ghcCoreTools = true;
-    };
-  };
-
-  overlays = [
-    overlay
-    (import ./home/overlays/entry.nix)
-    (import ./home/overlays/kanshi.nix)
-    (import ./home/overlays/rice.nix)
-    (import ./home/overlays/wm.nix)
-  ];
-in
 {
-  nixpkgs.overlays = overlays;
-
   imports = [
     ./common.nix
     ./home/modules/nixgl.nix
     inputs.private.workModule
   ];
+
+  dotfiles.ghcCoreTools.enable = true;
+
+  programs.git = {
+    settings.user = {
+      name = "Curtis Chin Jen Sem";
+      inherit email;
+    };
+    signing.key = "/home/crtschin/.ssh/id_ed25519.pub";
+  };
 
   targets.genericLinux = {
     enable = true;
@@ -43,9 +30,7 @@ in
     };
   };
 
-  home = rec {
-    username = "crtschin";
-    homeDirectory = "/home/${username}";
+  home = {
     packages = with pkgs; [
       gv
       monitor-heap

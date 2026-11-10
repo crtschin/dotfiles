@@ -6,37 +6,20 @@
   email,
   ...
 }:
-let
-  overlay = self: super: {
-    configuration = {
-      git = {
-        userEmail = email;
-        userName = "crtschin";
-        signingKey = "/home/crtschin/.ssh/id_rsa.pub";
-      };
-      wm = "sway";
-      ghcCoreTools = false;
-    };
-  };
-
-  overlays = [
-    overlay
-    (import ./home/overlays/entry.nix)
-    (import ./home/overlays/kanshi.nix)
-    (import ./home/overlays/rice.nix)
-    (import ./home/overlays/wm.nix)
-  ];
-in
 {
   imports = [
     ./common.nix
   ];
 
-  nixpkgs.overlays = overlays;
+  programs.git = {
+    settings.user = {
+      name = "crtschin";
+      inherit email;
+    };
+    signing.key = "/home/crtschin/.ssh/id_rsa.pub";
+  };
 
-  home = rec {
-    username = "crtschin";
-    homeDirectory = "/home/${username}";
+  home = {
     packages = with pkgs; [
       pciutils
       iotop

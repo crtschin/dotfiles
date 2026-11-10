@@ -6,6 +6,7 @@
   pkgs,
   inputs,
   system,
+  ghcCoreTools,
 }:
 let
   # Every language gets completion + spellcheck on top of its own servers.
@@ -22,6 +23,7 @@ let
       inputs
       mkLspUsage
       system
+      ghcCoreTools
       ;
   };
 in

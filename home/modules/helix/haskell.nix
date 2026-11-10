@@ -4,10 +4,10 @@
   inputs,
   mkLspUsage,
   system,
+  ghcCoreTools,
 }:
 let
   inherit (pkgs) lib;
-  enableTreehouse = pkgs.configuration.ghcCoreTools;
   haskellContrib = inputs.tree-sitter-haskell-contrib.packages.${system};
   # Link a grammar package's parser and its Helix queries into Helix's runtime.
   # `lang` names the Helix language, giving both the runtime dir and <lang>.so.
@@ -132,7 +132,7 @@ in
     // {
       "helix/runtime/queries/haskell/highlights.scm".source = haskellHighlights;
     }
-    // lib.optionalAttrs enableTreehouse {
+    // lib.optionalAttrs ghcCoreTools {
       "treehouse/config.json".source = treehouseConfig;
     };
 
@@ -158,7 +158,7 @@ in
       };
     };
   }
-  // lib.optionalAttrs enableTreehouse {
+  // lib.optionalAttrs ghcCoreTools {
     treehouse = {
       command = "${treehousePkg}/bin/treehouse";
     };
@@ -213,7 +213,7 @@ in
           unit = "  ";
         };
       }
-      // lib.optionalAttrs enableTreehouse {
+      // lib.optionalAttrs ghcCoreTools {
         # treehouse provides symbols and go-to-definition for Core bindings. This
         # skips mkLspUsage because spellcheck and completion on generated Core is
         # noise.

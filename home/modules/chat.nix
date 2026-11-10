@@ -5,9 +5,6 @@
   ...
 }:
 let
-  configuration = pkgs.configuration;
-  sway = configuration.flags.sway;
-
   # TUI chat clients. Each opens in its own kitty window whose --class sets the
   # Wayland app_id, so the assign rule routes only that window. Binary name is
   # assumed to match the client name.
@@ -26,7 +23,7 @@ in
   home.packages = map (c: c.package) clients;
 
   # All chat clients open in kitty on the chat workspace (${toString workspace}).
-  wayland.windowManager.sway = lib.mkIf sway {
+  wayland.windowManager.sway = {
     config.startup = map (c: { command = launch c; }) clients;
     extraConfig = lib.concatMapStrings (c: ''
       assign [app_id="${c.name}"] ${toString workspace}

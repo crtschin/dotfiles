@@ -26,6 +26,8 @@ let
     '';
 in
 {
+  home.sessionVariables.TERMINAL = "${config.programs.kitty.package}/bin/kitty --single-instance";
+
   # Copied, not linked. kitty re-reads an auto theme only when its mtime grows,
   # and store files have mtime 1.
   home.activation.kittyAutoThemes = lib.hm.dag.entryAfter [ "linkGeneration" ] ''

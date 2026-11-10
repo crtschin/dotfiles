@@ -1,11 +1,12 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 let
-  inherit (pkgs)
+  inherit (import ./kanshi/lib.nix { inherit lib pkgs; })
     createDockedProfile
     createDualDockedProfile
     createDualDockedIdenticalProfile
     createKanshiProfile
     kanshiLaptopOutput
+    moveWorkspaceToExternalOutput
     ;
 
   # Single external monitor docked to the right of the laptop (Channable desks).
@@ -39,7 +40,7 @@ let
           y = 0;
         })
       ];
-      exec = [ "${pkgs.lib.getExe pkgs.moveWorkspaceToExternalOutput} 2" ];
+      exec = [ "${lib.getExe moveWorkspaceToExternalOutput} 2" ];
     };
   };
 
@@ -142,7 +143,7 @@ let
 in
 {
   services.kanshi = {
-    enable = pkgs.configuration.flags.protocol.wayland;
+    enable = true;
     settings = deskProfiles ++ [ presentationFallbackProfile ];
   };
 }
