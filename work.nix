@@ -2,10 +2,22 @@
   config,
   pkgs,
   inputs,
-  lib,
-  email,
+  system,
   ...
 }:
+let
+  monitor-heap = pkgs.writeShellApplication {
+    name = "monitor-heap";
+    # hp2ps ships with GHC, so it comes from the project's toolchain on PATH
+    # rather than a second GHC here.
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.gv
+    ];
+    text = builtins.readFile ./home/modules/scripts/monitor-heap.sh;
+  };
+in
 {
   imports = [
     ./common.nix
@@ -15,12 +27,14 @@
 
   dotfiles.ghcCoreTools.enable = true;
 
+  # genericLinux sources this package's nix.sh, so the same one goes on PATH.
+  nix.package = inputs.nix.packages.${system}.default;
+
   programs.git = {
     settings.user = {
       name = "Curtis Chin Jen Sem";
-      inherit email;
     };
-    signing.key = "/home/crtschin/.ssh/id_ed25519.pub";
+    signing.key = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
   };
 
   targets.genericLinux = {
@@ -32,6 +46,7 @@
 
   home = {
     packages = with pkgs; [
+      config.nix.package
       gv
       monitor-heap
       mermaid-cli
@@ -43,7 +58,6 @@
 
       docker
       docker-compose
-      devenv
       actionlint
 
       graphviz
@@ -68,16 +82,10 @@
     ];
   };
 
-  services = {
-  };
-
   programs = {
     fish = {
       shellInitLast = ''
         begin
-          set fish_greeting
-          set __done_notify_sound 1
-
           # Non-NixOS setting
           set --export NIX_PATH $NIX_PATH:$HOME/.nix-defexpr/channels
           set --export NIXPKGS_ALLOW_UNFREE 1

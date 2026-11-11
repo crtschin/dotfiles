@@ -6,12 +6,19 @@
   ...
 }:
 let
-  rgbTheme = pkgs.riceExtendedColorPalette;
-  modifier = "Mod4";
+  rgbTheme = pkgs.rice.palettes.dark;
+  keys = import ./keys.nix { inherit lib; };
+  modifier = keys.swayModifier;
+  workspaces = {
+    code = "1: code";
+    web = "3: web";
+    music = "9: music";
+  };
   terminal = config.home.sessionVariables.TERMINAL;
   # home-manager's own escape hatch for hosts where the user manager is the
   # distro's systemd rather than the one in this closure.
   systemctl = config.systemd.user.systemctlPath;
+  wpctl = lib.getExe' pkgs.wireplumber "wpctl";
   toLockColor = color: lib.strings.removePrefix "#" color;
   # Cycles through the active outputs, so it works whichever side the other
   # monitor is docked on (see kanshi `side`).
@@ -102,9 +109,7 @@ in
     };
     wofi = {
       enable = true;
-      style = ''
-        ${builtins.readFile (inputs.wofi-themes + "/themes/gruvbox.css")}
-      '';
+      style = builtins.readFile (inputs.wofi-themes + "/themes/gruvbox.css");
       settings = {
         layer = "overlay";
         allow_markup = true;
@@ -147,16 +152,16 @@ in
         '';
         config = {
           assigns = {
-            "9: music" = [
+            ${workspaces.music} = [
               { class = "Spotify"; }
             ];
-            "3: web" = [
+            ${workspaces.web} = [
               { app_id = "firefox"; }
               { instance = "brave-browser"; }
             ];
             # The `codes` aliases run `code` with no ozone flag, so VS Code comes up
             # as XWayland with WM_CLASS `Code` and no app_id.
-            "1: code" = [
+            ${workspaces.code} = [
               { app_id = "code"; }
               { class = "Code"; }
             ];
@@ -168,22 +173,46 @@ in
             size = "${toString pkgs.rice.font.monospace.size}";
           };
           keybindings = lib.mkOptionDefault {
-            "${modifier}+p" = "exec PATH=~/.nix-profile/bin:$PATH ${pkgs.wofi}/bin/wofi --show run,drun";
-            "${modifier}+q" = "kill";
-            "${modifier}+Return" = "exec PATH=~/.nix-profile/bin:$PATH ${terminal}";
-            "${modifier}+Shift+Return" = "exec PATH=~/.nix-profile/bin:$PATH ${terminal} quick-access-terminal";
-            "${modifier}+Tab" = "workspace back_and_forth";
+            "${modifier}+p" = "exec PATH=~/.nix-profile/bin:$PATH ${lib.getExe pkgs.wofi} --show run,drun";
+            "${modifier}+${keys.closeWindow}" = "kill";
+            "${modifier}+${keys.newWindow}" = "exec PATH=~/.nix-profile/bin:$PATH ${terminal}";
+            "${modifier}+Shift+${keys.newWindow}" =
+              "exec PATH=~/.nix-profile/bin:$PATH ${terminal} quick-access-terminal";
+            "${modifier}+${keys.back}" = "workspace back_and_forth";
+            "${modifier}+Ctrl+${keys.left}" = "workspace prev_on_output";
+            "${modifier}+Ctrl+${keys.right}" = "workspace next_on_output";
+            "${modifier}+Ctrl+${keys.arrows.left}" = "workspace prev_on_output";
+            "${modifier}+Ctrl+${keys.arrows.right}" = "workspace next_on_output";
+            "${modifier}+Ctrl+Shift+${keys.left}" = "move container to workspace prev_on_output";
+            "${modifier}+Ctrl+Shift+${keys.right}" = "move container to workspace next_on_output";
+            "${modifier}+Ctrl+Shift+${keys.arrows.left}" = "move container to workspace prev_on_output";
+            "${modifier}+Ctrl+Shift+${keys.arrows.right}" = "move container to workspace next_on_output";
+            "${modifier}+c" = "workspace ${workspaces.code}";
+            "${modifier}+b" = "workspace ${workspaces.web}";
+            "${modifier}+s" = "workspace ${workspaces.music}";
+            "${modifier}+Shift+c" = "move container to workspace ${workspaces.code}";
+            "${modifier}+Shift+b" = "move container to workspace ${workspaces.web}";
+            "${modifier}+Shift+s" = "move container to workspace ${workspaces.music}";
             "${modifier}+Shift+r" = "reload";
-            "${modifier}+Shift+l" = lockCommand;
+            # Shift+l stays the default move-right, next to Shift+h/j/k.
+            "${modifier}+Escape" = lockCommand;
             "${modifier}+Shift+t" = "exec ${lib.getExe pkgs.darkman} toggle";
             "${modifier}+m" = "exec ${lib.getExe moveWorkspaceToNextOutput}";
             "${modifier}+Shift+p" = "exec ${lib.getExe config.services.flameshot.package} gui";
-            "XF86AudioRaiseVolume" = "exec ${lib.getExe pkgs.playerctl} volume 0.05+";
-            "XF86AudioLowerVolume" = "exec ${lib.getExe pkgs.playerctl} volume 0.05-";
+            "XF86AudioRaiseVolume" = "exec ${wpctl} set-volume --limit 1 @DEFAULT_AUDIO_SINK@ 5%+";
+            "XF86AudioLowerVolume" = "exec ${wpctl} set-volume @DEFAULT_AUDIO_SINK@ 5%-";
             "XF86AudioStop" = "exec ${lib.getExe pkgs.playerctl} play-pause";
-            "${modifier}+b" = null;
+            "XF86AudioMute" = "exec ${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle";
+            # F13-F16 under xkb's evdev keysyms, sent by the G502 X onboard
+            # profile from G8, G7, G6 and the button behind the wheel.
+            "XF86Tools" = "workspace prev_on_output";
+            "XF86Launch5" = "workspace next_on_output";
+            "XF86Launch6" = "exec ${lib.getExe pkgs.playerctl} play-pause";
+            "XF86Launch7" = "exec ${lib.getExe config.services.flameshot.package} gui";
+            # Duplicates of p (as an X11 dmenu) and q.
+            "${modifier}+d" = null;
+            "${modifier}+Shift+q" = null;
             "${modifier}+e" = null;
-            "${modifier}+s" = null;
             "${modifier}+v" = null;
             "${modifier}+w" = null;
           };
@@ -218,10 +247,21 @@ in
           startup = [
             { command = terminal; }
             { command = lib.getExe config.programs.firefox.finalPackage; }
-            { command = "${pkgs.spotify}/bin/spotify"; }
+            { command = lib.getExe pkgs.spotify; }
           ];
           bars = [ ];
+          # Scoped to the device so the TrackPoint keeps adaptive acceleration.
+          input."1133:16543:Logitech_G502_X_LS" = {
+            accel_profile = "flat";
+            pointer_accel = "0";
+          };
           inherit modifier terminal;
+          inherit (keys)
+            left
+            down
+            up
+            right
+            ;
         };
       };
     };

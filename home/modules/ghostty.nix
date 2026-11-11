@@ -1,7 +1,6 @@
 {
-  config,
+  lib,
   pkgs,
-  inputs,
   ...
 }:
 let
@@ -25,7 +24,7 @@ in
         theme = "light:my-github-light,dark:my-gruvbox";
         font-size = pkgs.rice.font.monospace.size;
         font-family = pkgs.rice.font.monospace.name;
-        command = "${pkgs.fish}/bin/fish";
+        command = lib.getExe pkgs.fish;
       };
       themes = {
         my-gruvbox = mkTheme pkgs.rice.palettes.dark;

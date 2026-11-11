@@ -10,8 +10,9 @@
 {
   options.dotfiles.ghcCoreTools.enable = lib.mkEnableOption "the GHC Core inspection tools";
 
-  config.home.packages = lib.optionals config.dotfiles.ghcCoreTools.enable [
-    inputs.treehouse.packages.${system}.treehouse
-    inputs.coreviewer.packages.${system}.coreviewer
-  ];
+  config = lib.mkIf config.dotfiles.ghcCoreTools.enable {
+    home.packages = [
+      inputs.treehouse.packages.${system}.treehouse
+    ];
+  };
 }

@@ -1,0 +1,3 @@
+# Grouping repeated keys, such as each input's `inputs.*.follows`, under one
+# attribute reads worse.
+disabled = ["repeated_keys"]

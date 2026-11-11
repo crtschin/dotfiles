@@ -18,6 +18,11 @@
 (require-cog "showkeys/showkeys.scm")
 (require-cog "stream-cmd/stream-cmd.scm")
 (require-cog "stream-cabal/stream-cabal.scm")
+(require-cog "yard/yard.scm")
+
+;; yard-init is unbound until the eval above runs, so it goes through eval too.
+(unless (member "yard/yard.scm" missing-cogs)
+  (eval '(yard-init)))
 
 ;; Allow loading the buffer into the interpreter.
 (require (only-in "helix/ext.scm" evalp eval-buffer))

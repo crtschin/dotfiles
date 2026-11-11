@@ -1,11 +1,10 @@
 {
   config,
-  lib,
   pkgs,
   ...
 }:
 let
-  rgbTheme = pkgs.riceExtendedColorPalette;
+  rgbTheme = pkgs.rice.palettes.dark;
 in
 {
   programs = {

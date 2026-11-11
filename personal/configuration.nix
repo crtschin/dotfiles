@@ -1,11 +1,7 @@
 # Edit this configuration file to define what should be installed on
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
-{
-  config,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 {
   imports = [
     # Include the results of the hardware scan.
@@ -22,12 +18,10 @@
       substituters = [
         "https://cache.nixos.org/"
         "https://nix-community.cachix.org"
-        "https://hyprland.cachix.org"
       ];
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-        "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
       ];
       trusted-users = [
         "root"
@@ -77,21 +71,7 @@
   ];
 
   # Enable the X11 windowing system.
-  services.xserver = {
-    enable = true;
-    desktopManager = {
-      xterm.enable = false;
-      xfce = {
-        enable = false;
-        noDesktop = true;
-        enableXfwm = false;
-      };
-    };
-    windowManager.i3 = {
-      enable = false;
-      package = pkgs.i3-gaps;
-    };
-  };
+  services.xserver.enable = true;
   services = {
     displayManager = {
       defaultSession = "sway";
@@ -103,9 +83,6 @@
   # Video settings
   services.xserver.videoDrivers = [ "modesetting" ];
   hardware.graphics.enable = true;
-  hardware.graphics.extraPackages = [ pkgs.mesa ];
-  hardware.nvidia.package = config.boot.kernelPackages.nvidiaPackages.stable;
-  hardware.nvidia.modesetting.enable = true;
 
   # Configure keymap in X11
   services.xserver.xkb = {
@@ -129,11 +106,6 @@
   hardware.keyboard.qmk.enable = true;
 
   # Enable sound.
-  services.pulseaudio = {
-    enable = false;
-    extraModules = [ ];
-    package = pkgs.pulseaudio.override { jackaudioSupport = true; };
-  };
   security.rtkit.enable = true;
   services.pipewire = {
     enable = true;
@@ -232,17 +204,7 @@
 
   # Enable the OpenSSH daemon.
   services.openssh.enable = true;
-  services.avahi = {
-    nssmdns4 = false;
-    enable = false;
-  };
-  services.gnome.gnome-keyring.enable = false;
-  security = {
-    pam.services.lightdm.enableGnomeKeyring = false;
-    pam.services.sddm.enableGnomeKeyring = false;
-    polkit.enable = true;
-  };
-  programs.ssh.startAgent = true;
+  security.polkit.enable = true;
   systemd = {
     user.services.polkit-gnome-authentication-agent-1 = {
       description = "polkit-gnome-authentication-agent-1";

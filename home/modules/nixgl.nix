@@ -1,18 +1,14 @@
 {
   config,
   pkgs,
-  lib,
   ...
 }:
-let
-  nixGLOverlay = self: super: {
-    brave = config.lib.nixGL.wrap super.brave;
-    firefox = config.lib.nixGL.wrap super.firefox;
-    kitty = config.lib.nixGL.wrap super.kitty;
-  };
-in
 {
-  nixpkgs.overlays = [ nixGLOverlay ];
+  programs = {
+    brave.package = config.lib.nixGL.wrap pkgs.brave;
+    firefox.package = config.lib.nixGL.wrap pkgs.firefox;
+    kitty.package = config.lib.nixGL.wrap pkgs.kitty;
+  };
   targets.genericLinux = {
     nixGL = {
       packages = pkgs.nixgl;

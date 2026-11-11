@@ -6,7 +6,7 @@
   ...
 }:
 let
-  lib = pkgs.lib;
+  inherit (pkgs) lib;
   deltaBin = lib.getExe pkgs.delta;
   user = config.programs.git.settings.user;
 in
@@ -19,6 +19,7 @@ in
     pkgs.delta
     inputs.tuicr.packages.${system}.default
   ];
+  programs.yard.tuicr = null;
 
   theme.files."git.inc" =
     { mode, ... }:
@@ -81,8 +82,7 @@ in
       enable = true;
       settings = {
         user = {
-          name = user.name;
-          email = user.email;
+          inherit (user) name email;
         };
         author = { inherit (user) name email; };
       };
@@ -105,6 +105,7 @@ in
       settings = {
         user.useConfigOnly = true;
         author = { inherit (user) name email; };
+        github.user = "crtschin";
         alias = {
           lc = "!fish -c 'git checkout (git branch --list --sort=-committerdate | string trim | fzf --preview=\"git log --stat -n 10 --decorate --color=always {}\")'";
           oc = "!fish -c 'git checkout (git for-each-ref refs/remotes/origin/ --format=\"%(refname:short)\" --sort=-committerdate|perl -p -e \"s#^origin/##g\"|head -100|string trim|fzf --preview=\"git log --stat -n 10 --decorate --color=always origin/{}\")'";

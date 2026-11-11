@@ -79,18 +79,14 @@ rec {
           name = createKanshiName "docked_${monitorProfile.criteria}_up";
           outputs = [
             (createKanshiProfile {
-              criteria = monitorProfile.criteria;
+              inherit (monitorProfile) criteria width height;
               x = (maxWidth - monitorProfile.width) / 2;
               y = 0;
-              width = monitorProfile.width;
-              height = monitorProfile.height;
             })
             (createKanshiProfile {
-              criteria = laptopProfile.criteria;
+              inherit (laptopProfile) criteria width height;
               x = (maxWidth - laptopProfile.width) / 2;
               y = monitorProfile.height;
-              width = laptopProfile.width;
-              height = laptopProfile.height;
             })
           ];
           exec = [
@@ -161,18 +157,14 @@ rec {
         name = createKanshiName "docked_dual_${left.criteria}_${right.criteria}";
         outputs = (if laptop.enable == null then [ ] else [ laptopProfile ]) ++ [
           (createKanshiProfile {
-            criteria = right.criteria;
+            inherit (right) criteria width height;
             x = left.width;
             y = 0;
-            width = right.width;
-            height = right.height;
           })
           (createKanshiProfile {
-            criteria = left.criteria;
+            inherit (left) criteria width height;
             x = 0;
             y = 0;
-            width = left.width;
-            height = left.height;
           })
         ];
         exec =

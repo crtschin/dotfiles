@@ -1,7 +1,7 @@
 {
   config,
+  lib,
   pkgs,
-  inputs,
   ...
 }:
 let
@@ -56,9 +56,10 @@ in
           set sponge_purge_only_on_exit true
           set fish_greeting
           set __done_notify_sound 1
-          set --export SHELL ${pkgs.fish}/bin/fish
+          set --export SHELL ${lib.getExe pkgs.fish}
           # autojump owns `j`, and so `z`. Only jump's zz binding is left.
-          ${pkgs.jump}/bin/jump shell --bind=zz fish | source
+          ${lib.getExe pkgs.jump} shell --bind=zz fish | source
+          fzf_configure_bindings --variables=ctrl-alt-v
         end
 
         # plugin-git keeps its ~170 git abbreviations inside __git.init, and the
@@ -85,9 +86,9 @@ in
         lla = "eza -la --group-directories-first --icons=auto --smart-group --no-permissions --no-user";
         llaa = "eza -la --group-directories-first --icons=auto --smart-group";
         z = "j";
-        gt = "${pkgs.gitui}/bin/gitui";
-        ld = "${pkgs.lazydocker}/bin/lazydocker";
-        lw = "${pkgs.lazyworktree}/bin/lazyworktree";
+        gt = lib.getExe pkgs.gitui;
+        ld = lib.getExe pkgs.lazydocker;
+        lw = lib.getExe pkgs.lazyworktree;
         mkdir = "mkdir -p -v";
         watch = "watch -c -d";
       };

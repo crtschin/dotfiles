@@ -2,6 +2,15 @@
 # Returns the `keys` value that helix.nix drops into editor settings.
 { pkgs }:
 let
+  git-blame-url = pkgs.writeShellApplication {
+    name = "git-blame-url";
+    runtimeInputs = [
+      pkgs.git
+      pkgs.gh
+      pkgs.gnused
+    ];
+    text = builtins.readFile ../scripts/git-blame-url.sh;
+  };
   makeKeymap = key: keymap: { ${key} = keymap; };
   makeBufferWith = cmd: [
     ":write-all"
@@ -62,6 +71,24 @@ let
   nextWord = makeKeymap "A-end" [ "move_next_word_start" ];
   previousSubword = makeKeymap "C-home" [ "move_prev_sub_word_end" ];
   nextSubword = makeKeymap "C-end" [ "move_next_sub_word_start" ];
+
+  # In insert mode `_end` motions stop one short, and `_start` deletes overshoot.
+  insertArrows = {
+    "A-left" = "move_prev_word_start";
+    "A-right" = "move_next_word_start";
+    "S-left" = "move_prev_long_word_start";
+    "S-right" = "move_next_long_word_start";
+    "C-left" = "move_prev_sub_word_start";
+    "C-right" = "move_next_sub_word_start";
+    "C-backspace" = [
+      "move_prev_sub_word_start"
+      "delete_selection_noyank"
+    ];
+    "C-del" = [
+      "move_next_sub_word_end"
+      "delete_selection_noyank"
+    ];
+  };
 
   # Changes
   # Move/copy line below/above
@@ -181,7 +208,7 @@ let
         "b" =
           ":echo %sh{git show --no-patch --format='%%h (%%an: %%ar): %%s' $(git blame -p %{buffer_name} -L%{cursor_line},+1 | head -1 | cut -d' ' -f1)}";
         "B" = ":sh gh browse %{buffer_name}:%{selection_line_start}-%{selection_line_end}";
-        "C-b" = ":sh ${pkgs.gitBlameURL} %{buffer_name} %{cursor_line}";
+        "C-b" = ":sh ${pkgs.lib.getExe git-blame-url} %{buffer_name} %{cursor_line}";
         # "s" = ":git-inline.stage-lines";
         "c" = makeBufferWith "git commit";
         # "s" = [
@@ -219,7 +246,8 @@ in
   insert = {
     "C-." = "completion";
   }
-  // insertMacros;
+  // insertMacros
+  // insertArrows;
   normal =
     noArrowKeys
     // windowMacros

@@ -1,20 +1,13 @@
-{
-  config,
-  lib,
-  pkgs,
-  inputs,
-  std,
-  system,
-  ...
-}:
+{ pkgs, ... }:
 let
   keymap = import ./helix/keymap.nix { inherit pkgs; };
-  langs = import ./helix/languages.nix {
-    inherit pkgs inputs system;
-    ghcCoreTools = config.dotfiles.ghcCoreTools.enable;
-  };
 in
 {
+  imports = [
+    ./helix/haskell.nix
+    ./helix/languages.nix
+  ];
+
   # `:csv-table` in helix.scm pipes the selection through mlr.
   home.packages = [ pkgs.miller ];
 
@@ -22,8 +15,7 @@ in
     "helix/init.scm".source = ./helix/init.scm;
     "helix/helix.scm".source = ./helix/helix.scm;
     "codebook/codebook.toml".source = ../../.config/codebook.toml;
-  }
-  // langs.configFile;
+  };
   programs = {
     helix = {
       enable = true;
@@ -104,7 +96,6 @@ in
         };
         keys = keymap;
       };
-      languages = langs.languages;
     };
   };
 }

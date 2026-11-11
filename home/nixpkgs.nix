@@ -4,13 +4,25 @@
     config.allowUnfree = true;
     overlays = [
       inputs.nix-rice.overlays.default
-      inputs.nixgl.overlay
-      # nixGL's check phase calls pcregrep, but nixpkgs dropped pcre.
-      (final: prev: {
-        nixgl = prev.nixgl.override {
-          pcre = final.writeShellScriptBin "pcregrep" ''exec ${final.pcre2}/bin/pcre2grep "$@"'';
-        };
-      })
+      # nixGL's own overlay reads the deprecated `pkgs.system`.
+      (
+        final: _:
+        let
+          isIntelX86Platform = final.stdenv.hostPlatform.system == "x86_64-linux";
+        in
+        {
+          nixgl =
+            (import "${inputs.nixgl}/default.nix" {
+              pkgs = final;
+              enable32bits = isIntelX86Platform;
+              enableIntelX86Extensions = isIntelX86Platform;
+            }).override
+              {
+                # nixGL's check phase calls pcregrep, but nixpkgs dropped pcre.
+                pcre = final.writeShellScriptBin "pcregrep" ''exec ${final.lib.getExe' final.pcre2 "pcre2grep"} "$@"'';
+              };
+        }
+      )
       inputs.helix-crtschin.overlays.default
       # The pinned perl scanner defines its own bsearch, which clashes with
       # glibc's C23 macro of the same name.
@@ -26,7 +38,6 @@
         };
       })
       inputs.awesome-neovim-plugins.overlays.default
-      (import ./overlays/entry.nix)
       (import ./overlays/rice.nix)
     ];
   };

@@ -17,7 +17,8 @@ let
     # { name = "gomuks"; package = pkgs.gomuks; }
   ];
 
-  launch = c: "${pkgs.kitty}/bin/kitty --class ${c.name} ${c.package}/bin/${c.name}";
+  launch =
+    c: "${lib.getExe config.programs.kitty.package} --class ${c.name} ${lib.getExe' c.package c.name}";
 in
 {
   home.packages = map (c: c.package) clients;

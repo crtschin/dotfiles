@@ -1,13 +1,15 @@
 # Haskell configuration.
 {
+  config,
+  lib,
   pkgs,
   inputs,
-  mkLspUsage,
   system,
-  ghcCoreTools,
+  ...
 }:
 let
-  inherit (pkgs) lib;
+  mkLspUsage = import ./mk-lsp-usage.nix;
+  ghcCoreTools = config.dotfiles.ghcCoreTools.enable;
   haskellContrib = inputs.tree-sitter-haskell-contrib.packages.${system};
   # Link a grammar package's parser and its Helix queries into Helix's runtime.
   # `lang` names the Helix language, giving both the runtime dir and <lang>.so.
@@ -23,6 +25,16 @@ let
         value.source = "${pkg}/queries/helix/${q}.scm";
       }) queries
     );
+  # Built by nix so the parser's runtime library paths stay alive across GCs.
+  haskellGrammar = pkgs.tree-sitter.buildGrammar {
+    language = "haskell";
+    version = inputs.tree-sitter-haskell.shortRev;
+    src = inputs.tree-sitter-haskell;
+    # The vendored tree-sitter array.h grows arrays through an `(Array *)` cast.
+    # Under strict aliasing gcc reuses the pre-realloc buffer, corrupting the
+    # heap and aborting Helix.
+    env.NIX_CFLAGS_COMPILE = "-fno-strict-aliasing";
+  };
   haskellHighlights = pkgs.runCommand "haskell-highlights.scm" { } ''
     cat ${pkgs.helix.HELIX_DEFAULT_RUNTIME}/queries/haskell/highlights.scm > $out
     printf '\n[\n  "signature"\n] @keyword.import\n' >> $out
@@ -85,7 +97,7 @@ let
 in
 {
   # Grammar parsers + Helix queries linked into the runtime.
-  configFile =
+  xdg.configFile =
     mkGrammar "cabal" haskellContrib.tree-sitter-cabal [
       "highlights"
       "tags"
@@ -130,13 +142,14 @@ in
       "injections"
     ]
     // {
+      "helix/runtime/grammars/haskell.so".source = "${haskellGrammar}/parser";
       "helix/runtime/queries/haskell/highlights.scm".source = haskellHighlights;
     }
     // lib.optionalAttrs ghcCoreTools {
       "treehouse/config.json".source = treehouseConfig;
     };
 
-  languageServers = {
+  programs.helix.languages.language-server = {
     haskell-language-server = {
       # Not the wrapper: it resolves `haskell-language-server-<ghc-version>` off
       # PATH before the plain binary next to it, so a stale nixpkgs HLS anywhere
@@ -160,25 +173,11 @@ in
   }
   // lib.optionalAttrs ghcCoreTools {
     treehouse = {
-      command = "${treehousePkg}/bin/treehouse";
+      command = lib.getExe treehousePkg;
     };
   };
 
-  # Only haskell is listed here. The contrib grammars above come prebuilt from
-  # the flake, and their .so lands in the runtime as a read-only store symlink,
-  # so `hx --grammar build` cannot write it. Listing them would make every
-  # `hx --grammar build` fail.
-  grammars = [
-    {
-      name = "haskell";
-      "source" = {
-        git = "https://github.com/crtschin/tree-sitter-haskell";
-        rev = inputs.tree-sitter-haskell.rev;
-      };
-    }
-  ];
-
-  languages = [
+  programs.helix.languages.language = [
     {
       name = "cabal";
       file-types = [ "cabal" ];

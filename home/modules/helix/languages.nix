@@ -1,48 +1,23 @@
-# Helix language support: grammars, language servers, and per-language config.
-# Owns `mkLspUsage` and imports the Haskell-specific module, returning:
-#   - configFile: grammar parser/query runtime links for xdg.configFile
-#   - languages:  the programs.helix.languages value
-{
-  pkgs,
-  inputs,
-  system,
-  ghcCoreTools,
-}:
+# Helix language support shared across languages. Haskell lives in haskell.nix.
+{ lib, pkgs, ... }:
 let
-  # Every language gets completion + spellcheck on top of its own servers.
-  mkLspUsage =
-    lsps:
-    [
-      "simple-completion-language-server"
-      "codebook-lsp"
-    ]
-    ++ lsps;
-  haskell = import ./haskell.nix {
-    inherit
-      pkgs
-      inputs
-      mkLspUsage
-      system
-      ghcCoreTools
-      ;
-  };
+  mkLspUsage = import ./mk-lsp-usage.nix;
 in
 {
-  configFile = haskell.configFile;
-  languages = {
+  programs.helix.languages = {
     use-grammars = {
       except = [ ];
     };
     language-server = {
       codebook-lsp = {
-        command = "${pkgs.codebook}/bin/codebook-lsp";
+        command = lib.getExe pkgs.codebook;
         args = [ "serve" ];
       };
       marksman = {
-        command = "${pkgs.marksman}/bin/marksman";
+        command = lib.getExe pkgs.marksman;
       };
       docker-language-server = {
-        command = "${pkgs.docker-language-server}/bin/docker-language-server";
+        command = lib.getExe pkgs.docker-language-server;
         args = [
           "start"
           "--stdio"
@@ -54,7 +29,7 @@ in
         };
       };
       simple-completion-language-server = {
-        command = "${pkgs.simple-completion-language-server}/bin/simple-completion-language-server";
+        command = lib.getExe pkgs.simple-completion-language-server;
         environment = {
           SNIPPETS_PATH = ./snippets;
         };
@@ -67,10 +42,10 @@ in
         };
       };
       steel-language-server = {
-        command = "${pkgs.steel-language-server}/bin/steel-language-server";
+        command = lib.getExe pkgs.steel-language-server;
       };
       basedpyright = {
-        command = "${pkgs.basedpyright}/bin/basedpyright-langserver";
+        command = lib.getExe' pkgs.basedpyright "basedpyright-langserver";
         args = [ "--stdio" ];
         except-features = [
           "format"
@@ -84,24 +59,13 @@ in
         };
       };
       ruff = {
-        command = "${pkgs.ruff}/bin/ruff";
+        command = lib.getExe pkgs.ruff;
         args = [
           "server"
           "--preview"
         ];
       };
-    }
-    // haskell.languageServers;
-    grammar = [
-      {
-        "name" = "gitcommit";
-        "source" = {
-          git = "https://github.com/gbprod/tree-sitter-gitcommit";
-          rev = inputs.tree-sitter-gitcommit.rev;
-        };
-      }
-    ]
-    ++ haskell.grammars;
+    };
     language = [
       {
         name = "git-commit";
@@ -144,7 +108,7 @@ in
         name = "scheme";
         language-servers = mkLspUsage [ "steel-language-server" ];
         formatter = {
-          command = "${pkgs.parinfer-rust}/bin/parinfer-rust";
+          command = lib.getExe pkgs.parinfer-rust;
           args = [
             "--mode"
             "paren"
@@ -170,7 +134,6 @@ in
           "mdpls"
         ];
       }
-    ]
-    ++ haskell.languages;
+    ];
   };
 }

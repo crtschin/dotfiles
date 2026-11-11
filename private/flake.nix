@@ -1,8 +1,6 @@
 {
   description = "Private";
-  outputs =
-    { ... }:
-    {
-      homeModule = { ... }: { };
-    };
+  outputs = _: {
+    homeModule = { };
+  };
 }

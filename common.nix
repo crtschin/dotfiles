@@ -1,8 +1,7 @@
 {
-  lib,
   config,
+  lib,
   pkgs,
-  inputs,
   ...
 }:
 {
@@ -25,14 +24,24 @@
     ./home/modules/theme.nix
     ./home/modules/vim.nix
     ./home/modules/waybar.nix
-    ./home/modules/zed.nix
   ];
 
   systemd.user.startServices = "sd-switch";
 
   home = {
     username = "crtschin";
-    homeDirectory = "/home/crtschin";
+    homeDirectory = "/home/${config.home.username}";
+    # The Home Manager release this configuration is compatible with. Leave it
+    # when updating Home Manager, see the release notes for what it changes.
+    stateVersion = "21.05";
+    sessionVariables = {
+      XDG_SESSION_TYPE = "wayland";
+      PAGER = "${lib.getExe pkgs.bat} -S";
+      MANPAGER = "${lib.getExe pkgs.bat} -S -l man";
+      RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
+      NIXPKGS_ALLOW_INSECURE = 1;
+      GTK_USE_PORTAL = 1;
+    };
     packages = with pkgs; [
       # Sound
       pavucontrol
@@ -50,6 +59,7 @@
       jump
       bluetui
       jujutsu
+      devenv
       glow
       mdfried
 
@@ -252,41 +262,6 @@
       enable = true;
     };
 
-    pgcli = {
-      enable = false;
-      settings = {
-        main = {
-          destructive_statements_require_transaction = true;
-          smart_completion = true;
-          multi_line = true;
-          auto_expand = true;
-          destructive_warning = true;
-        };
-        colors = {
-          "Token.Menu.Completions.Completion.Current" = "bg:#ffffff #000000";
-          "Token.Menu.Completions.Completion" = "bg:#008888 #ffffff";
-          "Token.Menu.Completions.Meta.Current" = "bg:#44aaaa #000000";
-          "Token.Menu.Completions.Meta" = "bg:#448888 #ffffff";
-          "Token.Menu.Completions.MultiColumnMeta" = "bg:#aaffff #000000";
-          "Token.Menu.Completions.ProgressButton" = "bg:#003333";
-          "Token.Menu.Completions.ProgressBar" = "bg:#00aaaa";
-          "Token.SelectedText" = "#ffffff bg:#6666aa";
-          "Token.SearchMatch" = "#ffffff bg:#4444aa";
-          "Token.SearchMatch.Current" = "#ffffff bg:#44aa44";
-          "Token.Toolbar" = "bg:#222222 #aaaaaa";
-          "Token.Toolbar.Off" = "bg:#222222 #888888";
-          "Token.Toolbar.On" = "bg:#222222 #ffffff";
-          "Token.Toolbar.Search" = "noinherit bold";
-          "Token.Toolbar.Search.Text" = "nobold";
-          "Token.Toolbar.System" = "noinherit bold";
-          "Token.Toolbar.Arg" = "noinherit bold";
-          "Token.Toolbar.Arg.Text" = "nobold";
-          "Token.Toolbar.Transaction.Valid" = "bg:#222222 #00ff5f bold";
-          "Token.Toolbar.Transaction.Failed" = "bg:#222222 #ff005f bold";
-        };
-      };
-    };
-
     sioyek = {
       enable = true;
     };
@@ -295,9 +270,6 @@
       enable = true;
     };
 
-    taskwarrior = {
-      enable = false;
-    };
   };
 
   services = {
@@ -308,23 +280,5 @@
     playerctld = {
       enable = true;
     };
-  };
-
-  # This value determines the Home Manager release that your
-  # configuration is compatible with. This helps avoid breakage
-  # when a new Home Manager release introduces backwards
-  # incompatible changes.
-  #
-  # You can update Home Manager without changing this value. See
-  # the Home Manager release notes for a list of state version
-  # changes in each release.
-  home.stateVersion = "21.05";
-  home.sessionVariables = {
-    XDG_SESSION_TYPE = "wayland";
-    PAGER = "${pkgs.bat}/bin/bat -S";
-    MANPAGER = "${pkgs.bat}/bin/bat -S -l man";
-    RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
-    NIXPKGS_ALLOW_INSECURE = 1;
-    GTK_USE_PORTAL = 1;
   };
 }

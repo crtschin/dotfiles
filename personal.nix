@@ -1,9 +1,6 @@
 {
   config,
   pkgs,
-  lib,
-  inputs,
-  email,
   ...
 }:
 {
@@ -14,9 +11,9 @@
   programs.git = {
     settings.user = {
       name = "crtschin";
-      inherit email;
+      email = "github@crtschin.nl";
     };
-    signing.key = "/home/crtschin/.ssh/id_rsa.pub";
+    signing.key = "${config.home.homeDirectory}/.ssh/id_rsa.pub";
   };
 
   home = {
@@ -27,8 +24,6 @@
       unzip
       time
 
-      devenv
-      git
       htop
       curl
       feh
@@ -43,16 +38,5 @@
     ssh-agent.enable = true;
     # gnome-keyring.enable = true;
     udiskie.enable = true;
-  };
-
-  programs = {
-    fish = {
-      shellInit = ''
-        begin
-          set fish_greeting
-          set __done_notify_sound 1
-        end
-      '';
-    };
   };
 }

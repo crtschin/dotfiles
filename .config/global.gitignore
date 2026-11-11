@@ -168,3 +168,5 @@ fabric.properties
 .claude
 !.claude/
 **/.claude/*
+
+.slots/

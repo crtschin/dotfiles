@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   pkgs,
   inputs,
@@ -59,7 +58,7 @@
             output_extension = "png";
             mode = "image";
             command = [
-              "${pkgs.mupdf}/bin/mutool"
+              (lib.getExe' pkgs.mupdf "mutool")
               "draw"
               "-w"
               "1000"
@@ -73,7 +72,7 @@
             output_extension = "json";
             mode = "text";
             command = [
-              "${pkgs.jq}/bin/jq"
+              (lib.getExe pkgs.jq)
               "-C"
             ];
           }
@@ -82,7 +81,7 @@
             output_extension = "md";
             mode = "text";
             command = [
-              "${pkgs.glow}/bin/glow"
+              (lib.getExe pkgs.glow)
             ];
           }
         ];
@@ -141,6 +140,8 @@
 
     fzf = {
       enable = true;
+      # fzf.fish provides the fish bindings.
+      enableFishIntegration = false;
     };
   };
 }

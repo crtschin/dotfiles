@@ -3,7 +3,6 @@ let
   writeClickPython3Bin =
     name: settings: body:
     let
-      # Ensure click is in libraries if not already
       allSettings = settings // {
         libraries = (settings.libraries or [ ]) ++ [ pkgs.python3Packages.click ];
         flakeIgnore = (settings.flakeIgnore or [ ]) ++ [
@@ -27,79 +26,33 @@ let
       '';
     };
 
-  free-port = pkgs.writers.writePython3Bin "free-port" { } (builtins.readFile ./scripts/free-port.py);
+  cabal-dep-paths = writeClickPython3Bin "cabal-dep-paths" { } (
+    builtins.readFile ./scripts/cabal-dep-paths.py
+  );
 
-  cabal-dep-paths = writeClickPython3Bin "cabal-dep-paths" {
-    flakeIgnore = [
-      "E501" # line too long
-    ];
-  } (builtins.readFile ./scripts/cabal-dep-paths.py);
+  mkShellScript =
+    name: runtimeInputs:
+    pkgs.writeShellApplication {
+      inherit name runtimeInputs;
+      text = builtins.readFile ./scripts/${name}.sh;
+    };
 
-  echoserver = pkgs.writeShellApplication {
-    name = "echoserver";
-    runtimeInputs = [ ];
-    text = builtins.readFile ./scripts/echoserver.sh;
-  };
-  giffify = pkgs.writeShellApplication {
-    name = "giffify";
-    runtimeInputs = [ pkgs.ffmpeg ];
-    text = builtins.readFile ./scripts/giffify.sh;
-  };
-  git-swing = pkgs.writeShellApplication {
-    name = "git-swing";
-    runtimeInputs = [ pkgs.git ];
-    text = builtins.readFile ./scripts/git-swing.sh;
-  };
-  git-duw = pkgs.writeShellApplication {
-    name = "git-duw";
-    runtimeInputs = [
+  # The runtime inputs of each ./scripts/<name>.sh.
+  shellScripts = lib.mapAttrs mkShellScript {
+    echoserver = [ ];
+    giffify = [ pkgs.ffmpeg ];
+    git-swing = [ pkgs.git ];
+    git-duw = [
       pkgs.git
       pkgs.gh
       pkgs.jq
     ];
-    text = builtins.readFile ./scripts/git-duw.sh;
-  };
-  git-reroot = pkgs.writeShellApplication {
-    name = "git-reroot";
-    runtimeInputs = [ pkgs.git ];
-    text = builtins.readFile ./scripts/git-reroot.sh;
-  };
-  git-reauthor = pkgs.writeShellApplication {
-    name = "git-reauthor";
-    runtimeInputs = [ pkgs.git ];
-    text = builtins.readFile ./scripts/git-reauthor.sh;
-  };
-  git-to-worktree = pkgs.writeShellApplication {
-    name = "git-to-worktree";
-    runtimeInputs = [ pkgs.git ];
-    text = builtins.readFile ./scripts/git-to-worktree.sh;
-  };
-  with-temp-postgres = pkgs.writeShellApplication {
-    name = "with-temp-postgres";
-    runtimeInputs = [
-      free-port
-      pkgs.postgresql
-    ];
-    text = builtins.readFile ./scripts/with-temp-postgres.sh;
-  };
-  repeat = pkgs.writeShellApplication {
-    name = "repeat";
-    runtimeInputs = [ ];
-    text = builtins.readFile ./scripts/repeat.sh;
+    git-reroot = [ pkgs.git ];
+    git-reauthor = [ pkgs.git ];
+    git-to-worktree = [ pkgs.git ];
+    repeat = [ ];
   };
 in
 {
-  home.packages = [
-    cabal-dep-paths
-    echoserver
-    free-port
-    giffify
-    git-swing
-    git-duw
-    git-reroot
-    git-reauthor
-    git-to-worktree
-    with-temp-postgres
-    repeat
-  ];
+  home.packages = [ cabal-dep-paths ] ++ lib.attrValues shellScripts;
 }
