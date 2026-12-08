@@ -128,6 +128,13 @@ in
         size = 12;
         weight = 500;
       };
+      icons = {
+        names = [
+          "Font Awesome 7 Free"
+          "Font Awesome 7 Brands"
+        ];
+        package = final.font-awesome;
+      };
     };
     opacity = 0.95;
   };

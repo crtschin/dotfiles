@@ -1,10 +1,110 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
 let
-  rgbTheme = pkgs.rice.palettes.dark;
+  wpctl = lib.getExe' pkgs.wireplumber "wpctl";
+  dunstctl = lib.getExe' config.services.dunst.package "dunstctl";
+  dndStatus = pkgs.writeShellScript "waybar-dnd" ''
+    if [ "$(${dunstctl} is-paused)" = true ]; then
+      echo '{"text": "\uf1f6", "class": "paused", "tooltip": "Notifications paused"}'
+    else
+      echo '{"text": "\uf0f3", "tooltip": "Notifications on"}'
+    fi
+  '';
+  # Covers both the kernel OOM killer and systemd-oomd, which kills whole
+  # cgroups from userspace and so never shows up in /proc/vmstat's oom_kill.
+  oomStatus = pkgs.writeShellApplication {
+    name = "waybar-oom";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      # Not in $XDG_RUNTIME_DIR, which logout wipes.
+      state="''${XDG_STATE_HOME:-$HOME/.local/state}/waybar-oom-dismissed"
+      boot=$(cat /proc/sys/kernel/random/boot_id)
+      if [ "''${1-}" = ack ]; then
+        mkdir -p "$(dirname "$state")"
+        echo "$boot $(date +%s.%N)" >"$state"
+        exit
+      fi
+      args=(-b -q --no-pager -o short)
+      since=$(sed -n "s/^$boot \([0-9.]*\)$/\1/p" "$state" 2>/dev/null || true)
+      if [ -n "$since" ]; then
+        args+=(--since "@$since")
+      fi
+      kills=$({
+        journalctl "''${args[@]}" \
+          _TRANSPORT=kernel + _SYSTEMD_UNIT=systemd-oomd.service \
+          -g 'Killed (process|/)' || true
+      } |
+        sed -E \
+          -e 's/^(\S+ \S+ \S+) .*Killed process [0-9]+ \((.*)\) total-vm.*/\1 \2/' \
+          -e 's/^(\S+ \S+ \S+) .*Killed \S*\/([^/ ]+) due to.*/\1 \2/')
+      new=$(printf '%s' "$kills" | grep -c . || true)
+      if [ "$new" -gt 0 ]; then
+        printf '%s' "$kills" | tail -n 10 |
+          jq -Rsc --arg n "$new" '{text: "OOM \($n)", class: "critical", tooltip: "Killed (click to dismiss):\n\(rtrimstr("\n"))"}'
+      else
+        echo '{"text": ""}'
+      fi
+    '';
+  };
+  # Waybar's own memory module derives its states from RAM alone, but with swap
+  # full the remaining RAM is all the headroom left.
+  memoryStatus = pkgs.writeShellApplication {
+    name = "waybar-memory";
+    runtimeInputs = [ pkgs.gawk ];
+    text = ''
+      awk '
+        { kb[$1] = $2 }
+        END {
+          g = 1024 * 1024
+          total = kb["MemTotal:"]; used = total - kb["MemAvailable:"]
+          swapTotal = kb["SwapTotal:"]; swapUsed = swapTotal - kb["SwapFree:"]
+          ram = 100 * used / total
+          swap = swapTotal ? 100 * swapUsed / swapTotal : 0
+          class = ""
+          if (ram >= 90 || (ram >= 75 && swap >= 90)) class = "critical"
+          else if (ram >= 75) class = "warning"
+          numbers = sprintf("%.1fG/%.1fG ", used / g, total / g)
+          printf "{\"text\": \"%s\", \"alt\": \"%s\", \"class\": \"%s\", \"percentage\": %d, ", class ? numbers : "", numbers, class, ram
+          printf "\"tooltip\": \"RAM %.1fG/%.1fG\\nSwap %.1fG/%.1fG\"}\n", used / g, total / g, swapUsed / g, swapTotal / g
+        }
+      ' /proc/meminfo
+    '';
+  };
+  mpris = {
+    # dynamic-len drops any field that does not fit whole, which
+    # blanks long podcast titles.
+    title-len = 30;
+    artist-len = 15;
+    dynamic-order = [
+      "title"
+      "artist"
+    ];
+    player-icons = {
+      default = "";
+      mpv = "";
+    };
+    status-icons = {
+      paused = "";
+    };
+    ignored-players = [
+      "firefox"
+      "brave"
+    ];
+  };
+  # Groups default to the orientation across the bar's.
+  group = modules: {
+    orientation = "inherit";
+    inherit modules;
+  };
+  # Through sway, so the terminal is not left in waybar's cgroup, where a
+  # waybar restart would take down every window of a kitty it started.
+  popup =
+    cmd:
+    "${lib.getExe' config.wayland.windowManager.sway.package "swaymsg"} exec '${config.home.sessionVariables.TERMINAL} --class waybar-popup ${cmd}'";
 in
 {
   programs = {
@@ -13,116 +113,187 @@ in
         mainBar = {
           layer = "top";
           position = "top";
-          height = 15;
           output = [
             "*"
           ];
           modules-left = [
             "sway/workspaces"
-            # "wlr/taskbar"
+            "sway/mode"
           ];
           modules-center = [
-            "mpris"
-            "custom/separator"
+            "group/media"
             "sway/window"
           ];
+          "group/media" = group [
+            "mpris#icon"
+            "mpris#text"
+          ];
           modules-right = [
+            "group/status"
+            "group/audio"
+            "group/system"
+            "group/net"
+          ];
+          "group/status" = group [
+            "privacy"
+            "custom/dnd"
             "clock"
-            "custom/separator"
+          ];
+          "group/audio" = group [
             "pulseaudio"
-            "custom/separator"
+            "wireplumber#mic"
+            "backlight"
+          ];
+          "group/system" = group [
             "cpu"
-            "memory"
-            "custom/separator"
-            "upower"
+            "custom/memory"
+            "custom/oom"
+          ];
+          "group/net" = group [
+            "network"
+            "battery"
           ];
           pulseaudio = {
-            format = "{volume}% {icon}";
-            format-bluetooth = "{volume}% {icon} ";
+            format = "{icon}";
+            format-bluetooth = "{icon} ";
             format-muted = "";
+            format-alt = "{volume}% {icon}";
+            format-alt-click = "click-right";
+            tooltip-format = "{volume}% {desc}";
             format-icons = {
-              "alsa_output.pci-0000_00_1f.3.analog-stereo" = "";
-              "alsa_output.pci-0000_00_1f.3.analog-stereo-muted" = "";
               "headphone" = "";
               "headset" = "";
               "phone" = "";
-              "phone-muted" = "";
+              "phone-muted" = "";
               "default" = [
                 ""
                 ""
               ];
             };
             "scroll-step" = 1;
-            "on-click" = "pavucontrol";
+            "on-click" = "${wpctl} set-mute @DEFAULT_AUDIO_SINK@ toggle";
+            "on-click-middle" = "pavucontrol";
           };
-          mpris = {
-            format = "{player_icon} {dynamic}";
-            format-paused = "{status_icon} <i>{dynamic}</i>";
-            dynamic-order = [
-              "title"
-              "artist"
-            ];
-            player-icons = {
-              default = "▶";
-              mpv = "🎵";
-            };
-            status-icons = {
-              paused = "⏸";
-            };
-            ignored-players = [
-              "firefox"
-              "brave"
-            ];
+          "wireplumber#mic" = {
+            node-type = "Audio/Source";
+            format = "";
+            format-muted = "";
+            on-click = "${wpctl} set-mute @DEFAULT_AUDIO_SOURCE@ toggle";
+            on-click-middle = "pavucontrol --tab=4";
+          };
+          # Split so the text label hides on its own when a player reports no
+          # metadata, instead of leaving a space after the icon.
+          "mpris#icon" = mpris // {
+            format = "{player_icon}";
+            format-paused = "{status_icon}";
+          };
+          "mpris#text" = mpris // {
+            format = "{dynamic}";
           };
           "sway/workspaces" = {
             disable-scroll = true;
             on-click = "activate";
-            format = " {index} /";
+            format = "{index}";
             sort-by-number = true;
           };
-          "wlr/taskbar" = {
-            format = " {icon} |";
-            on-click = "activate";
+          "sway/window" = {
+            max-length = 50;
           };
-          memory = {
+          "sway/mode" = {
+          };
+          privacy = {
+            icon-size = 12;
+            modules = [
+              { type = "screenshare"; }
+              { type = "audio-in"; }
+            ];
+          };
+          backlight = {
+            format = "";
+            format-alt = "{percent}% ";
+            format-alt-click = "click-right";
+            tooltip-format = "{percent}%";
+            scroll-step = 5;
+          };
+          "custom/memory" = {
+            exec = lib.getExe memoryStatus;
+            return-type = "json";
             interval = 10;
-            format = "{used}G/{total}G";
+            format-alt = "{alt}";
+            format-alt-click = "click-right";
+            on-click = popup (lib.getExe config.programs.btop.package);
           };
           clock = {
-            format = "{:%H:%M} ";
-            format-alt = "{:%A, %B %d, %Y (%R)}  ";
-            tooltip-format = "{calendar}";
-            calendar = {
-              mode = "year";
-              mode-mon-col = 3;
-              weeks-pos = "right";
-              on-scroll = 1;
-              format = {
-                months = "<span color='${rgbTheme.normal.blue}'><b>{}</b></span>";
-                days = "<b>{}</b>";
-                weeks = "<span color='${rgbTheme.normal.cyan}'><b>W{}</b></span>";
-                weekdays = "<span color='${rgbTheme.normal.cyan}'><b>{}</b></span>";
-                today = "<span color='${rgbTheme.normal.green}'><b><u>{}</u></b></span>";
-              };
-            };
-            actions = {
-              on-click-right = "mode";
-              on-scroll-up = "shift_up";
-              on-scroll-down = "shift_down";
-            };
+            format = "{:%H:%M}";
+            format-alt = "{:%a %d %b %H:%M}";
+            format-alt-click = "click-right";
+            # The calendar tooltip goes blank for good after hovering another
+            # bar's tooltip (Alexays/Waybar#5508), so it opens on click instead.
+            tooltip = false;
+            on-click = lib.getExe pkgs.gsimplecal;
           };
           cpu = {
-            interval = 1;
-            format = "{load}% ";
+            interval = 3;
+            format = "";
+            format-warning = "{usage}% ";
+            format-critical = "{usage}% ";
+            format-alt = "{usage}% ";
+            format-alt-click = "click-right";
+            on-click = popup (lib.getExe config.programs.btop.package);
+            states = {
+              warning = 75;
+              critical = 90;
+            };
           };
-          upower = {
-            format = " {percentage} ";
-            format-alt = " {percentage} - {time} ";
-            tooltip = false;
+          network = {
+            format-wifi = "";
+            format-ethernet = "";
+            format-disconnected = "offline ";
+            format-alt = "{essid} {ipaddr}";
+            format-alt-click = "click-right";
+            tooltip-format = "{ifname} {ipaddr}";
+            tooltip-format-wifi = "{essid} {signalStrength}%\n{ifname} {ipaddr}";
+            # From sway's PATH, as NetworkManager comes from the system.
+            on-click = popup "nmtui";
           };
-          "custom/separator" = {
-            format = " | ";
-            tooltip = false;
+          battery = {
+            format = "{icon}";
+            format-warning = "{capacity}% {icon}";
+            format-critical = "{capacity}% {icon}";
+            format-alt = "{capacity}% {icon}";
+            format-alt-click = "click-right";
+            format-icons = {
+              charging = [ "" ];
+              default = [
+                ""
+                ""
+                ""
+                ""
+                ""
+              ];
+            };
+            states = {
+              warning = 20;
+              critical = 10;
+            };
+          };
+          "custom/dnd" = {
+            exec = "${dndStatus}";
+            return-type = "json";
+            interval = 5;
+            on-click = "${dunstctl} set-paused toggle";
+          };
+          "custom/oom" = {
+            exec = lib.getExe oomStatus;
+            return-type = "json";
+            interval = 10;
+            escape = true;
+            signal = 9;
+            # Waybar re-runs exec while the click handler is still in flight,
+            # so the handler signals once the dismissal is written. $PPID is
+            # waybar, which forks the handler's shell directly.
+            exec-on-event = false;
+            on-click = "${lib.getExe oomStatus} ack && kill -RTMIN+9 $PPID";
           };
         };
       };
@@ -141,65 +312,93 @@ in
         #waybar {
             background: @bg;
             color: @fg;
-            font-family: "${pkgs.rice.font.monospace.name}",
-              "Font Awesome 6 Brands Regular",
-              "Font Awesome 6 Free Solid",
-              "Font Awesome 6 Free Regular";
-            font-size: 11pt;
+            font-family: ${
+              lib.concatMapStringsSep ", " (name: ''"${name}"'') (
+                [ pkgs.rice.font.monospace.name ] ++ pkgs.rice.font.icons.names
+              )
+            };
+            font-size: ${toString pkgs.rice.font.monospace.size}pt;
+            font-weight: 600;
+        }
+
+        #clock,
+        #mode,
+        #workspaces button.focused,
+        .warning,
+        .critical,
+        #pulseaudio.muted,
+        #custom-dnd.paused,
+        #network.disconnected {
             font-weight: bold;
         }
 
-        /* Each module that should blink */
-        #mode,
-        #memory,
-        #temperature,
-        #battery {
-            animation-timing-function: linear;
-            animation-iteration-count: infinite;
-            animation-direction: alternate;
+        #status, #audio, #system, #net, #media, #window {
+            margin: 0 8px;
         }
 
-        /* Each critical module */
-        #memory.critical,
+        #mpris.icon {
+            padding: 0 6px;
+        }
+
+        #mpris.text {
+            padding-right: 6px;
+        }
+
+        #mpris.text.paused {
+            font-style: italic;
+        }
+
+        #mode, #privacy, #custom-dnd, #clock, #pulseaudio, #wireplumber,
+        #backlight, #cpu, #custom-memory, #custom-oom, #network, #battery {
+            border-radius: 4px;
+            margin: 2px;
+            padding: 0 6px;
+        }
+
+        @keyframes blink-critical {
+            to {
+                background: @critical;
+                color: @bg;
+            }
+        }
+
         #cpu.critical,
-        #temperature.critical,
-        #battery.critical {
+        #custom-memory.critical,
+        #custom-oom,
+        #battery.critical,
+        #pulseaudio.muted {
             color: @critical;
         }
 
-        /* Each critical that should blink */
-        #mode,
-        #memory.critical,
-        #temperature.critical,
-        #battery.critical.discharging {
-            animation-name: blink-critical;
-            animation-duration: 2s;
+        #custom-memory.critical,
+        #battery.critical:not(.charging) {
+            animation: blink-critical 2s linear infinite alternate;
         }
 
-        /* Each warning */
-        #network.disconnected,
-        #memory.warning,
         #cpu.warning,
-        #temperature.warning,
-        #battery.warning {
+        #custom-memory.warning,
+        #battery.warning:not(.charging),
+        #network.disconnected,
+        #custom-dnd.paused,
+        #mode {
             background: @warning;
+            color: @bg;
         }
 
-        /* Each warning that should blink */
-        #battery.warning.discharging {
-            animation-name: blink-warning;
-            animation-duration: 3s;
-        }
-
-        #workspaces button, #cpu, #memory, #pulseaudio, #upower {
+        #workspaces button {
           background: @bg;
           color: @fg;
-          padding: 0;
+          padding: 0 6px;
         }
 
         #workspaces button.focused {
-          background: @bg;
-          color: @focus;
+          background: @focus;
+          color: @bg;
+        }
+
+        #workspaces button.urgent {
+          background: @critical;
+          color: @bg;
         }
       '';
 
@@ -208,6 +407,10 @@ in
       };
     };
   };
+
+  xdg.configFile."gsimplecal/config".text = ''
+    show_week_numbers = 1
+  '';
 
   theme = {
     files."waybar.css" =
@@ -218,7 +421,6 @@ in
         @define-color critical ${palette.normal.red};
         @define-color warning ${palette.normal.yellow};
         @define-color focus ${palette.normal.green};
-        @define-color subtle ${palette.normal.blue};
       '';
     onSwitch = ''
       ${config.systemd.user.systemctlPath} --user try-reload-or-restart waybar.service

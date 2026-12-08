@@ -70,8 +70,6 @@ in
         if functions -q __git.init
             __git.init
         end
-
-        fish_add_path ${config.home.homeDirectory}/.opencode/bin
       '';
 
       shellAliases = {

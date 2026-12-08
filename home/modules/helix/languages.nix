@@ -44,8 +44,14 @@ in
       steel-language-server = {
         command = lib.getExe pkgs.steel-language-server;
       };
+      # The type checkers come off PATH, so a project's dev shell decides
+      # which one runs, at the version its own checks use.
+      ty = {
+        command = "ty";
+        args = [ "server" ];
+      };
       basedpyright = {
-        command = lib.getExe' pkgs.basedpyright "basedpyright-langserver";
+        command = "basedpyright-langserver";
         args = [ "--stdio" ];
         except-features = [
           "format"
@@ -92,6 +98,7 @@ in
       {
         name = "python";
         language-servers = mkLspUsage [
+          "ty"
           "basedpyright"
           "ruff"
         ];

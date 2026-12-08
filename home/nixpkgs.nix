@@ -11,16 +11,11 @@
           isIntelX86Platform = final.stdenv.hostPlatform.system == "x86_64-linux";
         in
         {
-          nixgl =
-            (import "${inputs.nixgl}/default.nix" {
-              pkgs = final;
-              enable32bits = isIntelX86Platform;
-              enableIntelX86Extensions = isIntelX86Platform;
-            }).override
-              {
-                # nixGL's check phase calls pcregrep, but nixpkgs dropped pcre.
-                pcre = final.writeShellScriptBin "pcregrep" ''exec ${final.lib.getExe' final.pcre2 "pcre2grep"} "$@"'';
-              };
+          nixgl = import "${inputs.nixgl}/default.nix" {
+            pkgs = final;
+            enable32bits = isIntelX86Platform;
+            enableIntelX86Extensions = isIntelX86Platform;
+          };
         }
       )
       inputs.helix-crtschin.overlays.default

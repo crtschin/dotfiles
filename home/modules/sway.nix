@@ -144,6 +144,10 @@ in
           include /etc/sway/config.d/*
 
           for_window [class=".*"] border pixel 2
+          # Opened from waybar's clock, so the cursor is on the clock. Sway keeps
+          # the window on screen, which leaves its top edge under the bar.
+          for_window [app_id="gsimplecal"] move position cursor, move down 24 px
+          for_window [app_id="waybar-popup"] floating enable, resize set 60 ppt 70 ppt, move position center
 
           smart_gaps on
           gaps inner 10
@@ -168,7 +172,14 @@ in
           };
           fonts = {
             names = [
-              "Font Awesome 5 Free, ${pkgs.rice.font.monospace.name}, DejaVu Sans Mono, Monospace"
+              (lib.concatStringsSep ", " (
+                [ pkgs.rice.font.monospace.name ]
+                ++ pkgs.rice.font.icons.names
+                ++ [
+                  "DejaVu Sans Mono"
+                  "Monospace"
+                ]
+              ))
             ];
             size = "${toString pkgs.rice.font.monospace.size}";
           };
@@ -248,6 +259,12 @@ in
             { command = terminal; }
             { command = lib.getExe config.programs.firefox.finalPackage; }
             { command = lib.getExe pkgs.spotify; }
+            # A reload re-applies sway's own output config over kanshi's, and
+            # kanshi only re-applies on hotplug.
+            {
+              command = "${lib.getExe' config.services.kanshi.package "kanshictl"} reload";
+              always = true;
+            }
           ];
           bars = [ ];
           # Scoped to the device so the TrackPoint keeps adaptive acceleration.

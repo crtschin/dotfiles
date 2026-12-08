@@ -29,6 +29,8 @@ update *args:
 install-plugins:
   #!/usr/bin/env bash
   set -euo pipefail
+  # eval has handed back an input path that was not in the store yet
+  nix flake archive
   for dir in $(nix eval --raw --apply 'ps: toString (builtins.attrValues ps)' .#helixSteelPlugins); do
     echo "==> forge install: $dir"
     (cd "$dir" && forge install)

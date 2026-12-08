@@ -30,6 +30,11 @@ in
   # genericLinux sources this package's nix.sh, so the same one goes on PATH.
   nix.package = inputs.nix.packages.${system}.default;
 
+  nix.gc = {
+    automatic = true;
+    options = "--delete-older-than 14d";
+  };
+
   programs.git = {
     settings.user = {
       name = "Curtis Chin Jen Sem";

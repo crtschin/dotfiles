@@ -36,8 +36,10 @@
     stateVersion = "21.05";
     sessionVariables = {
       XDG_SESSION_TYPE = "wayland";
-      PAGER = "${lib.getExe pkgs.bat} -S";
-      MANPAGER = "${lib.getExe pkgs.bat} -S -l man";
+      # A store path here outlives a switch in shells that sourced it, and
+      # that bat then rejects the cache the new bat built.
+      PAGER = "bat -S";
+      MANPAGER = "bat -S -l man";
       RUST_SRC_PATH = "${pkgs.rust.packages.stable.rustPlatform.rustLibSrc}";
       NIXPKGS_ALLOW_INSECURE = 1;
       GTK_USE_PORTAL = 1;
@@ -114,7 +116,6 @@
       # Customization
       dejavu_fonts
       fira-code
-      font-awesome
       source-code-pro
 
       # Keyboard
@@ -128,6 +129,7 @@
       gruvbox-dark-icons-gtk
       pkgs.rice.font.normal.package
       pkgs.rice.font.monospace.package
+      pkgs.rice.font.icons.package
 
       # Fun
       fortune
